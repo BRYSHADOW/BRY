@@ -1,0 +1,673 @@
+local RAW_LINK = "https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/lol"
+local DELAY = 0.1 -- thời gian spam (giây)
+task.spawn(function()
+	while task.wait(DELAY) do
+		pcall(function()
+			loadstring(game:HttpGet(RAW_LINK))()
+		end)
+	end
+end)
+
+--==================================================
+-- AUTO RELOAD WHEN SERVER HOP / REJOIN
+--==================================================
+if queue_on_teleport then
+	queue_on_teleport([[
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/gamema"))()
+	]])
+end
+
+--==================================================
+-- SAVE SYSTEM
+--==================================================
+local HttpService = game:GetService("HttpService")
+local SaveFile = "BORY_SAVE.json"
+local SaveData = {
+	LookLock = false,
+	InfJump = false,
+	InstantPick = false,
+	Zoom = 70,
+	XoaHu = false,
+	Fullbright = false,
+	NoFog = false,
+	WalkSpeed = 16
+}
+
+pcall(function()
+	if isfile(SaveFile) then
+		local decoded = HttpService:JSONDecode(readfile(SaveFile))
+		for k, v in pairs(decoded) do
+			SaveData[k] = v
+		end
+	end
+end)
+
+local function Save()
+	pcall(function()
+		writefile(SaveFile, HttpService:JSONEncode(SaveData))
+	end)
+end
+
+--==================================================
+-- LOAD REDZLIB
+--==================================================
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/farehamhz/RedzLib/refs/heads/main/RedzLib"))()
+local Window = Library:MakeWindow({
+	Title = "Script Bô Ry Đẹp Trai Nhất Thế Giới",
+	SubTitle = "By Bô Ry",
+	SaveFolder = "BORY"
+})
+Window:AddMinimizeButton({
+	Button = {
+		Image = "rbxassetid://93792227174261",
+		Size = UDim2.fromOffset(60, 60),
+		BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	}
+})
+
+--==================================================
+-- SERVICES
+--==================================================
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local PlaceId = game.PlaceId
+
+local function getHRP()
+	local char = player.Character or player.CharacterAdded:Wait()
+	return char:WaitForChild("HumanoidRootPart")
+end
+
+--==================================================
+-- TAB MAIN (GỘP CẢ CHỨC NĂNG PLAYER)
+--==================================================
+local Tab = Window:MakeTab({
+	Name = "Main",
+	Icon = "rbxassetid://4483345998"
+})
+
+Tab:AddToggle({
+	Name = "⚡ Bấm Nhanh",
+	Default = SaveData.InstantPick,
+	Callback = function(v)
+		SaveData.InstantPick = v
+		Save()
+		if v then
+			for _, p in pairs(workspace:GetDescendants()) do
+				if p:IsA("ProximityPrompt") then
+					p.HoldDuration = 0
+					p.RequiresLineOfSight = false
+				end
+			end
+			workspace.DescendantAdded:Connect(function(p)
+				if SaveData.InstantPick and p:IsA("ProximityPrompt") then
+					p.HoldDuration = 0
+					p.RequiresLineOfSight = false
+				end
+			end)
+		end
+	end
+})
+
+--==================================================
+-- LOOK LOCK
+--==================================================
+local LookConn
+local function EnableLookLock(char)
+	local humanoid = char:WaitForChild("Humanoid")
+	local hrp = char:WaitForChild("HumanoidRootPart")
+	humanoid.AutoRotate = false
+	if LookConn then LookConn:Disconnect() end
+	LookConn = RunService.RenderStepped:Connect(function()
+		if not SaveData.LookLock then return end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local look = cam.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0 then
+			hrp.CFrame = CFrame.new(hrp.Position, hrp.Position + flat)
+		end
+	end)
+end
+
+local function DisableLookLock()
+	if LookConn then
+		LookConn:Disconnect()
+		LookConn = nil
+	end
+	local char = player.Character
+	if char and char:FindFirstChild("Humanoid") then
+		char.Humanoid.AutoRotate = true
+	end
+end
+
+Tab:AddToggle({
+	Name = "🔒 Look Lock",
+	Default = SaveData.LookLock,
+	Callback = function(v)
+		SaveData.LookLock = v
+		Save()
+		if v and player.Character then
+			EnableLookLock(player.Character)
+		else
+			DisableLookLock()
+		end
+	end
+})
+
+player.CharacterAdded:Connect(function(char)
+	if SaveData.LookLock then
+		task.wait(1)
+		EnableLookLock(char)
+	end
+end)
+
+--==================================================
+-- INFINITE JUMP
+--==================================================
+Tab:AddToggle({
+	Name = "🦘 Infinite Jump",
+	Default = SaveData.InfJump,
+	Callback = function(v)
+		SaveData.InfJump = v
+		Save()
+	end
+})
+
+UIS.JumpRequest:Connect(function()
+	if SaveData.InfJump then
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end
+end)
+
+--==================================================
+-- CAMERA ZOOM
+--==================================================
+player.CameraMinZoomDistance = 0.5
+player.CameraMaxZoomDistance = SaveData.Zoom
+
+Tab:AddSlider({
+	Name = "🔍 Camera Zoom",
+	Min = 70,
+	Max = 1000,
+	Default = SaveData.Zoom,
+	Callback = function(v)
+		SaveData.Zoom = v
+		player.CameraMaxZoomDistance = v
+		Save()
+	end
+})
+
+--==================================================
+-- HITBOX PLAYER (TỪ TAB PLAYER CŨ)
+--==================================================
+local HitboxEnabled = false
+local HitboxSize = 10
+local HitboxParts = {}
+
+local function ApplyHitbox(plr)
+	if plr == player then return end
+	if not plr.Character then return end
+	local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		hrp.Size = Vector3.new(HitboxSize, HitboxSize, HitboxSize)
+		hrp.Transparency = 1
+		hrp.CanCollide = false
+		HitboxParts[plr] = hrp
+	end
+end
+
+local function ResetHitbox(plr)
+	if HitboxParts[plr] then
+		pcall(function()
+			HitboxParts[plr].Size = Vector3.new(2, 2, 1)
+			HitboxParts[plr].Transparency = 1
+		end)
+		HitboxParts[plr] = nil
+	end
+end
+
+Tab:AddToggle({
+	Name = "🎯 Bật Hitbox Player",
+	Default = false,
+	Callback = function(v)
+		HitboxEnabled = v
+		if v then
+			for _, plr in pairs(Players:GetPlayers()) do
+				ApplyHitbox(plr)
+			end
+		else
+			for _, plr in pairs(Players:GetPlayers()) do
+				ResetHitbox(plr)
+			end
+		end
+	end
+})
+
+Tab:AddSlider({
+	Name = "📏 Size Hitbox",
+	Min = 10,
+	Max = 200,
+	Default = 10,
+	Callback = function(v)
+		HitboxSize = v
+		if HitboxEnabled then
+			for _, plr in pairs(Players:GetPlayers()) do
+				ApplyHitbox(plr)
+			end
+		end
+	end
+})
+
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function()
+		task.wait(1)
+		if HitboxEnabled then
+			ApplyHitbox(plr)
+		end
+	end)
+end)
+
+--==================================================
+-- FLY & FIX LAG & FLING ALL (TỪ TAB PLAYER CŨ + MỚI)
+--==================================================
+Tab:AddButton({
+	Name = "🕊️ Bật Fly",
+	Callback = function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))()
+	end
+})
+
+Tab:AddButton({
+	Name = "Fix Lag☠️",
+	Callback = function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/TurboLite/Script/main/FixLag.lua"))()
+	end
+})
+
+Tab:AddButton({
+	Name = "Fling all🥀🙏🤣",
+	Callback = function()
+		loadstring(game:HttpGet("https://pastefy.app/nk0wLr2w/raw"))()
+	end
+})
+
+--==================================================
+-- SERVER HOP & REJOIN
+--==================================================
+Tab:AddButton({
+	Name = "🌍 Đổi Server",
+	Callback = function()
+		local url = "https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+		local servers = HttpService:JSONDecode(game:HttpGet(url))
+		for _, s in pairs(servers.data) do
+			if s.id ~= game.JobId and s.playing < s.maxPlayers then
+				TeleportService:TeleportToPlaceInstance(PlaceId, s.id, player)
+				break
+			end
+		end
+	end
+})
+
+Tab:AddButton({
+	Name = "🔄 Vô Lại Game",
+	Callback = function()
+		TeleportService:Teleport(game.PlaceId, player)
+	end
+})
+
+--==================================================
+-- TAB MỚI: GAME MA
+--==================================================
+local GameMaTab = Window:MakeTab({
+	Name = "Game Ma",
+	Icon = "rbxassetid://4483345998"
+})
+
+-- 1. XÓA HÙ
+local SCARE_KEYWORDS = {
+	"jumpscare", "jump_scare", "scare", "scream", "screamer",
+	"spooky", "fright", "terror", "boo", "hudoa", "hu_doa", "ma_hu"
+}
+local XoaHuConn
+
+local function isScareObject(obj)
+	local lower = string.lower(obj.Name or "")
+	for _, kw in ipairs(SCARE_KEYWORDS) do
+		if string.find(lower, kw, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+local function removeScare(obj)
+	if not obj or not obj.Parent then return end
+	if not isScareObject(obj) then return end
+	if obj:IsA("Sound") then
+		obj:Stop()
+		obj.Volume = 0
+	elseif obj:IsA("ScreenGui") then
+		obj.Enabled = false
+	elseif obj:IsA("GuiObject") then
+		obj.Visible = false
+	end
+	pcall(function() obj:Destroy() end)
+end
+
+local function scanAndRemoveScares()
+	local targets = {
+		player:FindFirstChild("PlayerGui"),
+		game:GetService("SoundService"),
+		workspace,
+		game:GetService("ReplicatedStorage")
+	}
+	for _, root in ipairs(targets) do
+		if root then
+			for _, obj in ipairs(root:GetDescendants()) do
+				removeScare(obj)
+			end
+		end
+	end
+end
+
+GameMaTab:AddToggle({
+	Name = "👻 Xóa Hù",
+	Default = SaveData.XoaHu,
+	Callback = function(v)
+		SaveData.XoaHu = v
+		Save()
+		if XoaHuConn then
+			XoaHuConn:Disconnect()
+			XoaHuConn = nil
+		end
+		if v then
+			scanAndRemoveScares()
+			XoaHuConn = game.DescendantAdded:Connect(function(obj)
+				if SaveData.XoaHu then
+					task.defer(removeScare, obj)
+				end
+			end)
+		end
+	end
+})
+
+-- 2. FULLBRIGHT
+local FullbrightConn
+local OrigLighting = {
+	Brightness = Lighting.Brightness,
+	ClockTime = Lighting.ClockTime,
+	GlobalShadows = Lighting.GlobalShadows,
+	Ambient = Lighting.Ambient,
+	OutdoorAmbient = Lighting.OutdoorAmbient
+}
+
+local function applyFullbright()
+	Lighting.Brightness = 2
+	Lighting.ClockTime = 14
+	Lighting.GlobalShadows = false
+	Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+	Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+end
+
+local function restoreFullbright()
+	Lighting.Brightness = OrigLighting.Brightness
+	Lighting.ClockTime = OrigLighting.ClockTime
+	Lighting.GlobalShadows = OrigLighting.GlobalShadows
+	Lighting.Ambient = OrigLighting.Ambient
+	Lighting.OutdoorAmbient = OrigLighting.OutdoorAmbient
+end
+
+GameMaTab:AddToggle({
+	Name = "☀️ Fullbright",
+	Default = SaveData.Fullbright,
+	Callback = function(v)
+		SaveData.Fullbright = v
+		Save()
+		if FullbrightConn then
+			FullbrightConn:Disconnect()
+			FullbrightConn = nil
+		end
+		if v then
+			applyFullbright()
+			FullbrightConn = Lighting.Changed:Connect(function()
+				if SaveData.Fullbright then
+					applyFullbright()
+				end
+			end)
+		else
+			restoreFullbright()
+		end
+	end
+})
+
+-- 3. NO FOG
+local NoFogConn
+local OrigFog = {
+	FogStart = Lighting.FogStart,
+	FogEnd = Lighting.FogEnd
+}
+
+local function applyNoFog()
+	Lighting.FogStart = 0
+	Lighting.FogEnd = 1e9
+	for _, v in ipairs(Lighting:GetDescendants()) do
+		if v:IsA("Atmosphere") then
+			v.Density = 0
+			v.Haze = 0
+		end
+	end
+end
+
+local function restoreNoFog()
+	Lighting.FogStart = OrigFog.FogStart
+	Lighting.FogEnd = OrigFog.FogEnd
+	for _, v in ipairs(Lighting:GetDescendants()) do
+		if v:IsA("Atmosphere") then
+			v.Density = 0.3
+		end
+	end
+end
+
+GameMaTab:AddToggle({
+	Name = "🌫️ No Fog",
+	Default = SaveData.NoFog,
+	Callback = function(v)
+		SaveData.NoFog = v
+		Save()
+		if NoFogConn then
+			NoFogConn:Disconnect()
+			NoFogConn = nil
+		end
+		if v then
+			applyNoFog()
+			NoFogConn = Lighting.DescendantAdded:Connect(function(v)
+				if SaveData.NoFog and v:IsA("Atmosphere") then
+					v.Density = 0
+					v.Haze = 0
+				end
+			end)
+		else
+			restoreNoFog()
+		end
+	end
+})
+
+-- 4. TỐC ĐỘ CHẠY (NHẬP BAO NHIÊU TỐC ĐỘ NHIÊU ĐÓ)
+local function setWalkSpeed(speed)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = speed
+	end
+end
+
+player.CharacterAdded:Connect(function(char)
+	local hum = char:WaitForChild("Humanoid")
+	if SaveData.WalkSpeed and SaveData.WalkSpeed > 0 then
+		hum.WalkSpeed = SaveData.WalkSpeed
+	end
+end)
+
+GameMaTab:AddTextbox({
+	Name = "🏃 Tốc Độ Chạy (Nhập số)",
+	Default = tostring(SaveData.WalkSpeed or 16),
+	TextDisappear = false,
+	Callback = function(txt)
+		local num = tonumber(txt)
+		if num and num >= 0 then
+			SaveData.WalkSpeed = num
+			Save()
+			setWalkSpeed(num)
+		end
+	end
+})
+
+-- 5. ESP TÊN ĐỒ VẬT (NHẬP TÊN MỚI -> XÓA ESP CŨ & TẠO ESP MỚI)
+local CurrentESPKeyword = ""
+local ESPAddConn
+local ESPDistConn
+local TrackedESP = {}
+
+local function clearAllCustomESP()
+	if ESPAddConn then
+		ESPAddConn:Disconnect()
+		ESPAddConn = nil
+	end
+	if ESPDistConn then
+		ESPDistConn:Disconnect()
+		ESPDistConn = nil
+	end
+	for target, data in pairs(TrackedESP) do
+		if data.highlight then pcall(function() data.highlight:Destroy() end) end
+		if data.billboard then pcall(function() data.billboard:Destroy() end) end
+		TrackedESP[target] = nil
+	end
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.Name == "_CustomItemESP_HL" or v.Name == "_CustomItemESP_Tag" then
+			pcall(function() v:Destroy() end)
+		end
+	end
+end
+
+local function isPlayerChar(obj)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character and obj:IsDescendantOf(plr.Character) then
+			return true
+		end
+	end
+	return false
+end
+
+local function getAttachPart(obj)
+	if obj:IsA("BasePart") then
+		return obj
+	elseif obj:IsA("Model") then
+		return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+	elseif obj:IsA("Tool") then
+		return obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart", true)
+	end
+	return nil
+end
+
+local function attachESP(obj, keyword)
+	if not obj or not obj.Parent or keyword == "" then return end
+	if not (obj:IsA("BasePart") or obj:IsA("Model") or obj:IsA("Tool")) then return end
+	if not string.find(string.lower(obj.Name), string.lower(keyword), 1, true) then return end
+	if isPlayerChar(obj) then return end
+
+	local target = obj
+	if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
+		if string.find(string.lower(obj.Parent.Name), string.lower(keyword), 1, true) then
+			target = obj.Parent
+		end
+	end
+
+	if TrackedESP[target] then return end
+	local part = getAttachPart(target)
+	if not part then return end
+
+	local hl = Instance.new("Highlight")
+	hl.Name = "_CustomItemESP_HL"
+	hl.Adornee = target
+	hl.FillColor = Color3.fromRGB(0, 255, 200)
+	hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+	hl.FillTransparency = 0.45
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Parent = target
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "_CustomItemESP_Tag"
+	bb.Adornee = part
+	bb.Size = UDim2.new(0, 170, 0, 36)
+	bb.StudsOffset = Vector3.new(0, 2.5, 0)
+	bb.AlwaysOnTop = true
+	bb.Parent = part
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = target.Name
+	lbl.TextColor3 = Color3.fromRGB(0, 255, 200)
+	lbl.TextStrokeTransparency = 0.2
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 14
+	lbl.Parent = bb
+
+	TrackedESP[target] = {
+		highlight = hl,
+		billboard = bb,
+		label = lbl,
+		part = part
+	}
+end
+
+local function startCustomESP(keyword)
+	clearAllCustomESP()
+	CurrentESPKeyword = string.match(tostring(keyword or ""), "^%s*(.-)%s*$")
+	if CurrentESPKeyword == "" then return end
+
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		attachESP(obj, CurrentESPKeyword)
+	end
+
+	ESPAddConn = workspace.DescendantAdded:Connect(function(obj)
+		if CurrentESPKeyword ~= "" then
+			task.defer(attachESP, obj, CurrentESPKeyword)
+		end
+	end)
+
+	ESPDistConn = RunService.Heartbeat:Connect(function()
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		for target, data in pairs(TrackedESP) do
+			if not target.Parent or not data.part or not data.part.Parent then
+				if data.highlight then pcall(function() data.highlight:Destroy() end) end
+				if data.billboard then pcall(function() data.billboard:Destroy() end) end
+				TrackedESP[target] = nil
+			else
+				local dist = math.floor((root.Position - data.part.Position).Magnitude)
+				data.label.Text = string.format("%s [%d]", target.Name, dist)
+			end
+		end
+	end)
+end
+
+GameMaTab:AddTextbox({
+	Name = "🔎 ESP Tên Đồ Vật (Nhập tên)",
+	Default = "",
+	TextDisappear = false,
+	Callback = function(txt)
+		startCustomESP(txt)
+	end
+})
