@@ -1,55 +1,33 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
--- Danh sách tên người dùng được phép áp dụng
+-- Danh sách Username (@) viết thường toàn bộ để tránh sai chữ hoa/thường
 local TARGET_USERS = {
-    ["Braotakuu"] = true,
+    ["BraOtakuu"] = true,
     ["bora145145"] = true
 }
 
--- Kích thước đầu mong muốn (có thể chỉnh sửa)
-local HEAD_SCALE = Vector3.new(3, 3, 3)
+-- Kích thước đầu mong muốn
+local HEAD_SCALE = Vector3.new(5, 5, 5)
 
-local function makeHeadBig(player)
-    -- Kiểm tra xem người chơi có nằm trong danh sách không
-    if not TARGET_USERS[player.Name] then return end
+RunService.RenderStepped:Connect(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        -- So sánh tên người dùng (@) không phân biệt hoa thường
+        if TARGET_USERS[string.lower(player.Name)] then
+            local character = player.Character
+            if character then
+                local head = character:FindFirstChild("Head")
+                if head and head:IsA("BasePart") then
+                    head.CanCollide = false
+                    head.Size = HEAD_SCALE
 
-    local function onCharacterAdded(character)
-        local head = character:WaitForChild("Head", 10)
-        if not head then return end
-
-        -- Xử lý cho mô hình R15
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
-            local headScale = humanoid:FindFirstChild("HeadScale")
-            if headScale and headScale:IsA("NumberValue") then
-                headScale.Value = HEAD_SCALE.X
+                    -- Hỗ trợ thêm cho nhân vật R6 dùng SpecialMesh
+                    local mesh = head:FindFirstChildOfClass("SpecialMesh")
+                    if mesh then
+                        mesh.Scale = Vector3.new(HEAD_SCALE.X * 1.25, HEAD_SCALE.Y * 1.25, HEAD_SCALE.Z * 1.25)
+                    end
+                end
             end
         end
-
-        -- Xử lý trực tiếp kích thước Part Head (áp dụng cho cả R6 và R15)
-        head.Size = HEAD_SCALE
-        
-        -- Xử lý nếu đầu có SpecialMesh (thường gặp ở R6)
-        local mesh = head:FindFirstChildOfClass("SpecialMesh")
-        if mesh then
-            mesh.Scale = Vector3.new(HEAD_SCALE.X * 1.25, HEAD_SCALE.Y * 1.25, HEAD_SCALE.Z * 1.25)
-        end
     end
-
-    -- Áp dụng ngay nếu nhân vật đã xuất hiện
-    if player.Character then
-        onCharacterAdded(player.Character)
-    end
-
-    -- Áp dụng mỗi khi nhân vật hồi sinh
-    player.CharacterAdded:Connect(onCharacterAdded)
-end
-
--- Quét tất cả người chơi hiện tại trong server
-for _, player in ipairs(Players:GetPlayers()) do
-    makeHeadBig(player)
-end
-
--- Lắng nghe người chơi mới tham gia
-Players.PlayerAdded:Connect(makeHeadBig)
+end)
