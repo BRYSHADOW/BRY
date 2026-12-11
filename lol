@@ -3,7 +3,7 @@ local RunService = game:GetService("RunService")
 
 -- Danh sách Username (@) viết thường toàn bộ để tránh sai chữ hoa/thường
 local TARGET_USERS = {
-    ["BraOtakuu"] = true,
+    ["braotakuu"] = true,
     ["bora145145"] = true
 }
 
