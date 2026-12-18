@@ -1,5 +1,5 @@
 --==================================================
--- BORY DEV PRO — ULTRA EDITION (v3.2 SINGLE GUI + RESET)
+-- BORY DEV PRO — ULTRA EDITION (v3 FULL + SOUND)
 --==================================================
 local Players = game:GetService("Players")
 local TeleportService = game:GetService("TeleportService")
@@ -16,88 +16,10 @@ local SoundService = game:GetService("SoundService")
 local player = Players.LocalPlayer
 local PlaceId = game.PlaceId
 local AVATAR_ASSET = "rbxassetid://93792227174261"
-local DEFAULT_OPEN_SOUND_ID = "rbxassetid://1460707372"
-local AUTO_RELOAD_RAW_URL = "https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/allgame"
 
-local function getGuiParent()
-	if gethui then
-		local ok, res = pcall(gethui)
-		if ok and res then return res end
-	end
-	local okCore, core = pcall(function() return game:GetService("CoreGui") end)
-	if okCore and core then return core end
-	return player:WaitForChild("PlayerGui")
+if getgenv and getgenv().BORY_ULTRA_CLEANUP then
+	pcall(getgenv().BORY_ULTRA_CLEANUP)
 end
-
---==================================================
--- DỌN SẠCH BẢN CŨ (CHỐNG NHÂN ĐÔI GUI & LAG)
---==================================================
-local function purgeAllPreviousInstances()
-	if getgenv then
-		if getgenv().BORY_ULTRA_CLEANUP then
-			pcall(getgenv().BORY_ULTRA_CLEANUP)
-		end
-		if type(getgenv().BORY_OWNED_GUIS) == "table" then
-			for _, g in ipairs(getgenv().BORY_OWNED_GUIS) do
-				pcall(function() if g and g.Parent then g:Destroy() end end)
-			end
-		end
-		getgenv().BORY_OWNED_GUIS = {}
-	end
-
-	local targets = { getGuiParent(), player:FindFirstChildOfClass("PlayerGui") }
-	for _, root in ipairs(targets) do
-		if root then
-			for _, child in ipairs(root:GetChildren()) do
-				if child:IsA("ScreenGui") then
-					local n = string.lower(child.Name)
-					if n == "alexrydz_coolloader"
-						or n == "boryfallbackinputs"
-						or n == "boryavatardock"
-						or n == "boryaimcirclegui"
-						or n == "boryultrahud"
-						or n == "borydupalertgui"
-						or string.find(n, "redz", 1, true)
-						or string.find(n, "bory", 1, true) then
-						pcall(function() child:Destroy() end)
-					end
-				end
-			end
-		end
-	end
-end
-
--- Khóa chống bấm đúp liên tiếp trong 1.2s
-if getgenv then
-	local now = os.clock()
-	if getgenv().BORY_BOOT_LOCK and (now - getgenv().BORY_BOOT_LOCK) < 1.2 then
-		return
-	end
-	getgenv().BORY_BOOT_LOCK = now
-end
-
-purgeAllPreviousInstances()
-
-local function registerGui(gui)
-	if gui and getgenv then
-		getgenv().BORY_OWNED_GUIS = getgenv().BORY_OWNED_GUIS or {}
-		table.insert(getgenv().BORY_OWNED_GUIS, gui)
-	end
-	return gui
-end
-
-local function registerAutoReload()
-	local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-	if not qot then return false end
-	local payload = string.format([[
-		if getgenv then getgenv().BORY_BOOT_LOCK = 0 end
-		pcall(function()
-			loadstring(game:HttpGet("%s"))()
-		end)
-	]], AUTO_RELOAD_RAW_URL)
-	return pcall(function() qot(payload) end)
-end
-registerAutoReload()
 
 local Connections = {}
 local function trackConn(conn)
@@ -113,49 +35,50 @@ local function clearConns()
 end
 
 --==================================================
--- SAVE SYSTEM & DEFAULT RESET
+-- SAVE SYSTEM
 --==================================================
 local SaveFile = "BORY_ULTRA_SAVE.json"
-local function createDefaultSave()
-	return {
-		LookLock = false,
-		InstantPick = false,
-		InfJump = false,
-		Zoom = 70,
-		XoaHu = false,
-		Fullbright = false,
-		NoFog = false,
-		WalkSpeed = 16,
-		JumpPower = 50,
-		Noclip = false,
-		PlayerESP = false,
-		PlayerTracer = true,
-		MaxESPDistance = 1500,
-		AntiAFK = true,
-		ClickTP = false,
-		ShowHUD = true,
-		HitboxEnabled = false,
-		HitboxSize = 10,
-		AutoReload = true,
-		OpenSoundEnabled = true,
-		OpenSoundVolume = 0.7,
-		AimHead = false,
-		ShowAimCircle = true,
-		AimFOV = 150,
-		AimSmoothness = 0.35,
-		AimDeadzone = 3,
-		AimTeamCheck = true,
-		AimHoldMode = "Always",
-		AimTargetPart = "Head",
-		AimTargetName = "",
-		AimCircleColor = { 0, 255, 255 },
-		AimLockColor = { 255, 35, 110 },
-		AimCircleTransparency = 0.0,
-		AimThickness = 7
-	}
-end
+local SaveData = {
+	LookLock = false,
+	InstantPick = false,
+	InfJump = false,
+	Zoom = 70,
+	XoaHu = false,
+	Fullbright = false,
+	NoFog = false,
+	WalkSpeed = 16,
+	JumpPower = 50,
+	Noclip = false,
+	PlayerESP = false,
+	PlayerTracer = true,
+	MaxESPDistance = 1500,
+	AntiAFK = true,
+	ClickTP = false,
+	ShowHUD = true,
+	HitboxEnabled = false,
+	HitboxSize = 10,
+	-- Sound khi mở GUI
+	OpenSoundEnabled = true,
+	OpenSoundVolume = 1.5,
+	OpenSoundIds = {
+		"rbxassetid://1460707372"
+	},
+	-- Aim Lab Ultra
+	AimHead = false,
+	ShowAimCircle = true,
+	AimFOV = 150,
+	AimSmoothness = 0.35,
+	AimDeadzone = 3,
+	AimTeamCheck = true,
+	AimHoldMode = "Always", -- "Always" | "RMB"
+	AimTargetPart = "Head", -- "Head" | "HumanoidRootPart"
+	AimTargetName = "",
+	AimCircleColor = { 0, 255, 255 },
+	AimLockColor = { 255, 35, 110 },
+	AimCircleTransparency = 0.0,
+	AimThickness = 7
+}
 
-local SaveData = createDefaultSave()
 pcall(function()
 	if isfile and readfile and isfile(SaveFile) then
 		local decoded = HttpService:JSONDecode(readfile(SaveFile))
@@ -171,78 +94,103 @@ local function Save()
 	end)
 end
 
-trackConn(player.OnTeleport:Connect(function(state)
-	if SaveData.AutoReload and (state == Enum.TeleportState.Started or state == Enum.TeleportState.InProgress) then
-		registerAutoReload()
+local function getGuiParent()
+	if gethui then
+		local ok, res = pcall(gethui)
+		if ok and res then return res end
 	end
-end))
+	local okCore, core = pcall(function() return game:GetService("CoreGui") end)
+	if okCore and core then return core end
+	return player:WaitForChild("PlayerGui")
+end
 
 local function notifyMsg(title, text)
 	warn(string.format("[%s] %s", title, text))
 	pcall(function()
-		StarterGui:SetCore("SendNotification", { Title = title, Text = text, Duration = 4 })
+		StarterGui:SetCore("SendNotification", {
+			Title = title,
+			Text = text,
+			Duration = 4
+		})
 	end)
 end
 
+local function cleanupOldGuis()
+	local parent = getGuiParent()
+	for _, name in ipairs({
+		"AlexRyDZ_CoolLoader", "BoryFallbackInputs", "BoryAvatarDock",
+		"BoryAimCircleGui", "BoryUltraHUD", "BoryDupAlertGui"
+	}) do
+		local old = parent:FindFirstChild(name)
+		if old then pcall(function() old:Destroy() end) end
+	end
+end
+cleanupOldGuis()
+
 --==================================================
--- GUI OPEN SOUND (1460707372)
+-- GUI OPEN SOUND
 --==================================================
 local activeGuiSound = nil
+
 local function playGuiOpenSound()
 	if not SaveData.OpenSoundEnabled then return end
+
 	if activeGuiSound then
-		pcall(function() activeGuiSound:Stop() activeGuiSound:Destroy() end)
+		pcall(function()
+			activeGuiSound:Stop()
+			activeGuiSound:Destroy()
+		end)
 		activeGuiSound = nil
 	end
+
 	local soundParent = player:FindFirstChildOfClass("PlayerGui") or SoundService
 	local sound = Instance.new("Sound")
 	sound.Name = "_BoryGuiOpenSound"
-	sound.SoundId = DEFAULT_OPEN_SOUND_ID
-	sound.Volume = SaveData.OpenSoundVolume or 0.7
+	sound.Volume = SaveData.OpenSoundVolume or 0.65
+	sound.PlaybackSpeed = 1.05
 	sound.Parent = soundParent
 	activeGuiSound = sound
-	pcall(function() sound:Play() end)
-	sound.Ended:Connect(function()
-		pcall(function() sound:Destroy() end)
-		if activeGuiSound == sound then activeGuiSound = nil end
+
+	local ids = SaveData.OpenSoundIds
+	if type(ids) ~= "table" or #ids == 0 then
+		ids = { "rbxassetid://1460707372", "rbxassetid://" }
+	end
+
+	task.spawn(function()
+		for _, assetId in ipairs(ids) do
+			if not sound or not sound.Parent then return end
+			sound.SoundId = tostring(assetId)
+			local conn = sound.Loaded:Connect(function() end)
+			pcall(function() sound:Play() end)
+			task.wait(0.18)
+			if conn then conn:Disconnect() end
+
+			if sound.TimeLength > 0 or sound.IsPlaying then
+				sound.Ended:Wait()
+				break
+			end
+		end
+		if sound and sound.Parent then
+			pcall(function() sound:Destroy() end)
+		end
+		if activeGuiSound == sound then
+			activeGuiSound = nil
+		end
 	end)
 end
 
 --==================================================
--- LOADING SCREEN 2s (CHỤP GUI MỚI TẠO)
+-- LOADING SCREEN 2s (HACK ALEXRYDZ NHẤT THẾ GIỚI)
 --==================================================
-local function snapshotGuis()
-	local set = {}
-	for _, root in ipairs({ getGuiParent(), player:FindFirstChildOfClass("PlayerGui") }) do
-		if root then
-			for _, g in ipairs(root:GetChildren()) do
-				if g:IsA("ScreenGui") then set[g] = true end
-			end
-		end
-	end
-	return set
-end
-
-local function collectNewGuis(beforeSet)
-	for _, root in ipairs({ getGuiParent(), player:FindFirstChildOfClass("PlayerGui") }) do
-		if root then
-			for _, g in ipairs(root:GetChildren()) do
-				if g:IsA("ScreenGui") and not beforeSet[g] then
-					registerGui(g)
-				end
-			end
-		end
-	end
-end
-
 local function PlayCoolLoadingScreen(duration)
 	duration = duration or 2
-	local gui = registerGui(Instance.new("ScreenGui"))
+	local parent = getGuiParent()
+	local gui = Instance.new("ScreenGui")
 	gui.Name = "AlexRyDZ_CoolLoader"
 	gui.IgnoreGuiInset = true
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 999999
-	gui.Parent = getGuiParent()
+	gui.Parent = parent
 
 	local bg = Instance.new("Frame")
 	bg.Size = UDim2.fromScale(1, 1)
@@ -286,6 +234,17 @@ local function PlayCoolLoadingScreen(duration)
 	title.TextScaled = true
 	title.Parent = card
 
+	local badge = Instance.new("TextLabel")
+	badge.Size = UDim2.new(1, -32, 0, 22)
+	badge.Position = UDim2.new(0, 16, 0, 74)
+	badge.BackgroundTransparency = 1
+	badge.Text = "ULTRA EDITION v3 // BORY DEV PRO"
+	badge.TextXAlignment = Enum.TextXAlignment.Left
+	badge.TextColor3 = Color3.fromRGB(160, 120, 255)
+	badge.Font = Enum.Font.Code
+	badge.TextSize = 12
+	badge.Parent = card
+
 	local status = Instance.new("TextLabel")
 	status.Size = UDim2.new(1, -32, 0, 22)
 	status.Position = UDim2.new(0, 16, 0, 122)
@@ -317,7 +276,7 @@ local function PlayCoolLoadingScreen(duration)
 		elapsed += RunService.RenderStepped:Wait()
 		local alpha = math.clamp(elapsed / duration, 0, 1)
 		barFill.Size = UDim2.new(alpha, 0, 1, 0)
-		status.Text = string.format("LOADING ULTRA v3.2... %d%%", math.floor(alpha * 100))
+		status.Text = string.format("LOADING ULTRA v3... %d%%", math.floor(alpha * 100))
 		stroke.Color = Color3.fromHSV((elapsed * 0.45) % 1, 0.85, 1)
 	end
 
@@ -329,30 +288,31 @@ end
 PlayCoolLoadingScreen(2)
 
 --==================================================
--- LOAD REDZLIB (1 GUI DUY NHẤT)
+-- LOAD REDZLIB (1 AVATAR DUY NHẤT)
 --==================================================
-local beforeRedz = snapshotGuis()
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/farehamhz/RedzLib/refs/heads/main/RedzLib"))()
 local Window = Library:MakeWindow({
-	Title = "Script Bô Ry — ULTRA v2",
+	Title = "Script Bô Ry — ULTRA v3",
 	SubTitle = "HACK ALEXRYDZ NHẤT THẾ GIỚI",
 	SaveFolder = "BORY_ULTRA"
 })
-collectNewGuis(beforeRedz)
 
 local guiVisible = true
 local function toggleWindow()
 	guiVisible = not guiVisible
-	if guiVisible then playGuiOpenSound() end
+	if guiVisible then
+		playGuiOpenSound()
+	end
 	for _, fn in ipairs({ "Toggle", "Minimize", "Close" }) do
 		if Window and type(Window[fn]) == "function" then
 			local ok = pcall(function() Window[fn](Window, guiVisible) end)
 			if ok then return end
 		end
 	end
-	if getgenv and type(getgenv().BORY_OWNED_GUIS) == "table" then
-		for _, g in ipairs(getgenv().BORY_OWNED_GUIS) do
-			if g and g.Parent and g.Name ~= "BoryAvatarDock" and g.Name ~= "BoryAimCircleGui" and g.Name ~= "BoryUltraHUD" and g.Name ~= "BoryDupAlertGui" then
+	local parent = getGuiParent()
+	for _, g in ipairs(parent:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Name ~= "BoryAvatarDock" and g.Name ~= "BoryAimCircleGui" and g.Name ~= "BoryUltraHUD" and g.Name ~= "BoryDupAlertGui" then
+			if string.find(string.lower(g.Name), "redz") or string.find(string.lower(g.Name), "bory") then
 				g.Enabled = guiVisible
 			end
 		end
@@ -360,7 +320,7 @@ local function toggleWindow()
 end
 
 do
-	local dockGui = registerGui(Instance.new("ScreenGui"))
+	local dockGui = Instance.new("ScreenGui")
 	dockGui.Name = "BoryAvatarDock"
 	dockGui.ResetOnSpawn = false
 	dockGui.DisplayOrder = 99999
@@ -404,29 +364,28 @@ do
 	end)
 end
 
--- HUD MINI
-local hudFrame
+-- HUD MINI (FPS / PING)
 do
-	local hudGui = registerGui(Instance.new("ScreenGui"))
+	local hudGui = Instance.new("ScreenGui")
 	hudGui.Name = "BoryUltraHUD"
 	hudGui.ResetOnSpawn = false
 	hudGui.DisplayOrder = 99990
 	hudGui.Parent = getGuiParent()
 
-	hudFrame = Instance.new("Frame")
-	hudFrame.Size = UDim2.fromOffset(230, 32)
-	hudFrame.Position = UDim2.new(0.5, -115, 0, 10)
-	hudFrame.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
-	hudFrame.BackgroundTransparency = 0.2
-	hudFrame.Active = true
-	hudFrame.Draggable = true
-	hudFrame.Visible = SaveData.ShowHUD
-	hudFrame.Parent = hudGui
-	Instance.new("UICorner", hudFrame).CornerRadius = UDim.new(0, 8)
+	local box = Instance.new("Frame")
+	box.Size = UDim2.fromOffset(230, 32)
+	box.Position = UDim2.new(0.5, -115, 0, 10)
+	box.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
+	box.BackgroundTransparency = 0.2
+	box.Active = true
+	box.Draggable = true
+	box.Visible = SaveData.ShowHUD
+	box.Parent = hudGui
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
 	local st = Instance.new("UIStroke")
 	st.Color = Color3.fromRGB(0, 220, 255)
 	st.Thickness = 1.4
-	st.Parent = hudFrame
+	st.Parent = box
 
 	local hudLabel = Instance.new("TextLabel")
 	hudLabel.Size = UDim2.fromScale(1, 1)
@@ -435,7 +394,7 @@ do
 	hudLabel.Font = Enum.Font.Code
 	hudLabel.TextSize = 12
 	hudLabel.Text = "AlexRyDZ | -- FPS | -- ms"
-	hudLabel.Parent = hudFrame
+	hudLabel.Parent = box
 
 	local frames, acc = 0, 0
 	trackConn(RunService.RenderStepped:Connect(function(dt)
@@ -445,16 +404,16 @@ do
 			local fps = math.floor(frames / acc)
 			local ping = 0
 			pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
-			if hudFrame.Visible then hudLabel.Text = string.format("AlexRyDZ | %d FPS | %d ms", fps, ping) end
+			if box.Visible then hudLabel.Text = string.format("AlexRyDZ | %d FPS | %d ms", fps, ping) end
 			frames, acc = 0, 0
 		end
 	end))
 end
 
--- BANNER TRÙNG TÊN
+-- BANNER CẢNH BÁO TRÙNG TÊN
 local dupBannerLabel
 do
-	local dupGui = registerGui(Instance.new("ScreenGui"))
+	local dupGui = Instance.new("ScreenGui")
 	dupGui.Name = "BoryDupAlertGui"
 	dupGui.ResetOnSpawn = false
 	dupGui.DisplayOrder = 99995
@@ -483,7 +442,7 @@ local function SafeAddTextbox(tabObj, config)
 		local parent = getGuiParent()
 		local screen = parent:FindFirstChild("BoryFallbackInputs")
 		if not screen then
-			screen = registerGui(Instance.new("ScreenGui"))
+			screen = Instance.new("ScreenGui")
 			screen.Name = "BoryFallbackInputs"
 			screen.ResetOnSpawn = false
 			screen.Parent = parent
@@ -605,7 +564,7 @@ local function refreshHitbox()
 end
 
 --==================================================
--- ESP NGƯỜI CHƠI + TRACER
+-- ESP NGƯỜI CHƠI + TRACER (XANH DƯƠNG ĐẬM)
 --==================================================
 local PlayerESPObjects = {}
 local DARK_BLUE = Color3.fromRGB(0, 70, 220)
@@ -736,7 +695,7 @@ do
 end
 
 --==================================================
--- TÌM NGƯỜI CHƠI THEO TÊN + BÁO TRÙNG
+-- TÌM NGƯỜI CHƠI THEO TÊN (HỖ TRỢ PREFIX + BÁO TRÙNG)
 --==================================================
 local lastDupKey = ""
 local function resolveTargetByName(rawQuery)
@@ -746,16 +705,22 @@ local function resolveTargetByName(rawQuery)
 		lastDupKey = ""
 		return nil, false
 	end
+
 	local exact, prefix, contains = {}, {}, {}
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= player then
 			local uname = string.lower(plr.Name)
 			local dname = string.lower(plr.DisplayName or "")
-			if uname == q or dname == q then table.insert(exact, plr)
-			elseif string.sub(uname, 1, #q) == q or string.sub(dname, 1, #q) == q then table.insert(prefix, plr)
-			elseif string.find(uname, q, 1, true) or string.find(dname, q, 1, true) then table.insert(contains, plr) end
+			if uname == q or dname == q then
+				table.insert(exact, plr)
+			elseif string.sub(uname, 1, #q) == q or string.sub(dname, 1, #q) == q then
+				table.insert(prefix, plr)
+			elseif string.find(uname, q, 1, true) or string.find(dname, q, 1, true) then
+				table.insert(contains, plr)
+			end
 		end
 	end
+
 	local matches = (#exact > 0 and exact) or (#prefix > 0 and prefix) or contains
 	if #matches > 1 then
 		local names = {}
@@ -772,6 +737,7 @@ local function resolveTargetByName(rawQuery)
 		end
 		return nil, true
 	end
+
 	if dupBannerLabel then dupBannerLabel.Visible = false end
 	lastDupKey = ""
 	return matches[1], false
@@ -781,7 +747,7 @@ end
 -- AIM LAB ULTRA (VÒNG AIM CỰC ĐẬM + AIM THEO TÊN)
 --==================================================
 local aimOuterBg, aimMainRing, aimInnerRing = nil, nil, nil
-local aimCircleFrame, aimCircleStroke = nil, nil
+local aimCircleGui, aimCircleFrame, aimCircleStroke = nil, nil, nil
 
 local function rgbFromTable(t, fallback)
 	local c = t or fallback
@@ -809,7 +775,7 @@ do
 		end)
 	end
 	if not aimMainRing then
-		local aimCircleGui = registerGui(Instance.new("ScreenGui"))
+		aimCircleGui = Instance.new("ScreenGui")
 		aimCircleGui.Name = "BoryAimCircleGui"
 		aimCircleGui.IgnoreGuiInset = true
 		aimCircleGui.ResetOnSpawn = false
@@ -825,6 +791,18 @@ do
 		aimCircleStroke = Instance.new("UIStroke")
 		aimCircleStroke.Thickness = 7
 		aimCircleStroke.Parent = aimCircleFrame
+
+		local innerFrame = Instance.new("Frame")
+		innerFrame.Size = UDim2.new(1, -12, 1, -12)
+		innerFrame.Position = UDim2.fromScale(0.5, 0.5)
+		innerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		innerFrame.BackgroundTransparency = 1
+		innerFrame.Parent = aimCircleFrame
+		Instance.new("UICorner", innerFrame).CornerRadius = UDim.new(1, 0)
+		local innerStroke = Instance.new("UIStroke")
+		innerStroke.Thickness = 2
+		innerStroke.Color = Color3.fromRGB(0, 0, 0)
+		innerStroke.Parent = innerFrame
 	end
 end
 
@@ -838,6 +816,7 @@ end
 local function getAimTargetPart()
 	local cam = workspace.CurrentCamera
 	if not cam then return nil end
+
 	local namedPlayer, isDup = resolveTargetByName(SaveData.AimTargetName)
 	if isDup then return nil end
 	if namedPlayer then
@@ -848,6 +827,7 @@ local function getAimTargetPart()
 		if hum and hum.Health > 0 and part then return part end
 		return nil
 	end
+
 	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
 	local bestPart, bestDist = nil, SaveData.AimFOV
 	for _, plr in ipairs(Players:GetPlayers()) do
@@ -860,7 +840,10 @@ local function getAimTargetPart()
 				local sp, onScreen = cam:WorldToViewportPoint(part.Position)
 				if onScreen then
 					local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
-					if d <= bestDist then bestDist = d bestPart = part end
+					if d <= bestDist then
+						bestDist = d
+						bestPart = part
+					end
 				end
 			end
 		end
@@ -904,6 +887,7 @@ trackConn(RunService.RenderStepped:Connect(function()
 		aimCircleFrame.Size = UDim2.fromOffset(radius * 2, radius * 2)
 		aimCircleStroke.Thickness = thick
 		aimCircleStroke.Color = color
+		aimCircleStroke.Transparency = math.clamp(SaveData.AimCircleTransparency or 0, 0, 0.4)
 	end
 
 	if targetPart then
@@ -954,6 +938,7 @@ local function attachCustomESP(obj)
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr.Character and obj:IsDescendantOf(plr.Character) then return end
 	end
+
 	local target = obj
 	if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) and matchKeywords(obj.Parent.Name) then
 		target = obj.Parent
@@ -998,6 +983,7 @@ local function startCustomESP(raw)
 		if clean ~= "" then table.insert(ESPKeywords, clean) end
 	end
 	if #ESPKeywords == 0 then return end
+
 	for _, obj in ipairs(workspace:GetDescendants()) do attachCustomESP(obj) end
 	ESPAddConn = workspace.DescendantAdded:Connect(function(obj) task.defer(attachCustomESP, obj) end)
 	local acc = 0
@@ -1020,37 +1006,6 @@ local function startCustomESP(raw)
 end
 
 --==================================================
--- RESET TẤT CẢ LƯU & CHỨC NĂNG
---==================================================
-local promptConn, xoaHuConn, fbConn
-local function resetAllSavedAndFeatures()
-	SaveData = createDefaultSave()
-	pcall(function()
-		if delfile and isfile and isfile(SaveFile) then delfile(SaveFile) end
-	end)
-	Save()
-
-	if promptConn then promptConn:Disconnect() promptConn = nil end
-	if xoaHuConn then xoaHuConn:Disconnect() xoaHuConn = nil end
-	if fbConn then fbConn:Disconnect() fbConn = nil end
-
-	DisableLookLock()
-	refreshHitbox()
-	clearCustomESP()
-	for plr in pairs(PlayerESPObjects) do removePlayerESP(plr) end
-
-	player.CameraMaxZoomDistance = SaveData.Zoom
-	applyMovementStats()
-	if dupBannerLabel then dupBannerLabel.Visible = false end
-	if hudFrame then hudFrame.Visible = SaveData.ShowHUD end
-	for _, r in ipairs({ aimOuterBg, aimMainRing, aimInnerRing }) do if r then r.Visible = false end end
-	if aimCircleFrame then aimCircleFrame.Visible = false end
-
-	if SaveData.AutoReload then registerAutoReload() end
-	notifyMsg("Reset Thành Công", "Đã reset toàn bộ file lưu và tắt mọi chức năng.")
-end
-
---==================================================
 -- TABS: MAIN / GAME MA / UNIVERSAL / AIM ULTRA
 --==================================================
 local MainTab = Window:MakeTab({ Name = "Main", Icon = "rbxassetid://4483345998" })
@@ -1058,20 +1013,14 @@ local MainTab = Window:MakeTab({ Name = "Main", Icon = "rbxassetid://4483345998"
 MainTab:AddToggle({
 	Name = "🔊 Tiếng Khi Mở GUI",
 	Default = SaveData.OpenSoundEnabled,
-	Callback = function(v) SaveData.OpenSoundEnabled = v Save() end
+	Callback = function(v)
+		SaveData.OpenSoundEnabled = v
+		Save()
+	end
 })
 
-MainTab:AddToggle({
-	Name = "🔁 Tự Bật Lại Khi Đổi Server",
-	Default = SaveData.AutoReload,
-	Callback = function(v) SaveData.AutoReload = v Save() if v then registerAutoReload() end end
-})
 
-MainTab:AddButton({
-	Name = "♻️ Reset Lưu & Chức Năng",
-	Callback = resetAllSavedAndFeatures
-})
-
+local promptConn
 MainTab:AddToggle({
 	Name = "⚡ Bấm Nhanh",
 	Default = SaveData.InstantPick,
@@ -1117,7 +1066,9 @@ MainTab:AddToggle({
 })
 MainTab:AddSlider({
 	Name = "📏 Size Hitbox",
-	Min = 10, Max = 200, Default = SaveData.HitboxSize,
+	Min = 10,
+	Max = 200,
+	Default = SaveData.HitboxSize,
 	Callback = function(v) SaveData.HitboxSize = v Save() if SaveData.HitboxEnabled then refreshHitbox() end end
 })
 
@@ -1128,7 +1079,6 @@ MainTab:AddButton({ Name = "Fling all🥀🙏🤣", Callback = function() pcall(
 MainTab:AddButton({
 	Name = "🌍 Đổi Server",
 	Callback = function()
-		if SaveData.AutoReload then registerAutoReload() end
 		pcall(function()
 			local url = "https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
 			local data = HttpService:JSONDecode(game:HttpGet(url))
@@ -1141,16 +1091,11 @@ MainTab:AddButton({
 		end)
 	end
 })
-MainTab:AddButton({
-	Name = "🔄 Vô Lại Game",
-	Callback = function()
-		if SaveData.AutoReload then registerAutoReload() end
-		pcall(function() TeleportService:Teleport(PlaceId, player) end)
-	end
-})
+MainTab:AddButton({ Name = "🔄 Vô Lại Game", Callback = function() pcall(function() TeleportService:Teleport(PlaceId, player) end) end })
 
 local GameMaTab = Window:MakeTab({ Name = "Game Ma", Icon = "rbxassetid://4483345998" })
 local SCARE_KW = { "jumpscare", "jump_scare", "scare", "scream", "screamer", "spooky", "fright", "terror", "boo", "hudoa", "hu_doa", "ma_hu" }
+local xoaHuConn
 GameMaTab:AddToggle({
 	Name = "👻 Xóa Hù",
 	Default = SaveData.XoaHu,
@@ -1178,6 +1123,7 @@ GameMaTab:AddToggle({
 	end
 })
 
+local fbConn
 GameMaTab:AddToggle({
 	Name = "☀️ Fullbright",
 	Default = SaveData.Fullbright,
@@ -1215,7 +1161,11 @@ SafeAddTextbox(UniTab, { Name = "🔎 ESP Đồ Vật (cách nhau dấu ,)", Def
 UniTab:AddToggle({
 	Name = "📊 Hiện HUD FPS/Ping",
 	Default = SaveData.ShowHUD,
-	Callback = function(v) SaveData.ShowHUD = v Save() if hudFrame then hudFrame.Visible = v end end
+	Callback = function(v)
+		SaveData.ShowHUD = v Save()
+		local hud = getGuiParent():FindFirstChild("BoryUltraHUD")
+		if hud and hud:FindFirstChildOfClass("Frame") then hud:FindFirstChildOfClass("Frame").Visible = v end
+	end
 })
 
 local AimTab = Window:MakeTab({ Name = "Aim Ultra", Icon = "rbxassetid://4483345998" })
@@ -1223,10 +1173,14 @@ SafeAddTextbox(AimTab, {
 	Name = "🎯 Aim Tên Người (vd: Naakevin / Naa)",
 	Default = SaveData.AimTargetName,
 	Callback = function(t)
-		SaveData.AimTargetName = tostring(t or "") Save()
+		SaveData.AimTargetName = tostring(t or "")
+		Save()
 		local target, isDup = resolveTargetByName(SaveData.AimTargetName)
-		if not isDup and target then notifyMsg("Aim Target", "Đã khóa mục tiêu: @" .. target.Name)
-		elseif SaveData.AimTargetName ~= "" and not isDup then notifyMsg("Aim Target", "Không tìm thấy người khớp '" .. SaveData.AimTargetName .. "'") end
+		if not isDup and target then
+			notifyMsg("Aim Target", "Đã khóa mục tiêu: @" .. target.Name)
+		elseif SaveData.AimTargetName ~= "" and not isDup then
+			notifyMsg("Aim Target", "Không tìm thấy người khớp '" .. SaveData.AimTargetName .. "'")
+		end
 	end
 })
 AimTab:AddToggle({ Name = "🎯 Aim Head", Default = SaveData.AimHead, Callback = function(v) SaveData.AimHead = v Save() end })
@@ -1238,7 +1192,11 @@ AimTab:AddToggle({ Name = "🛡️ Bỏ Qua Đồng Đội", Default = SaveData.
 SafeAddTextbox(AimTab, {
 	Name = "🕹️ Chế Độ Aim (Always / RMB)",
 	Default = SaveData.AimHoldMode,
-	Callback = function(t) SaveData.AimHoldMode = (string.upper(t or "") == "RMB") and "RMB" or "Always" Save() end
+	Callback = function(t)
+		local u = string.upper(t or "")
+		SaveData.AimHoldMode = (u == "RMB") and "RMB" or "Always"
+		Save()
+	end
 })
 SafeAddTextbox(AimTab, {
 	Name = "🎨 Màu Circle (R,G,B)",
@@ -1254,31 +1212,39 @@ SafeAddTextbox(AimTab, {
 AimTab:AddButton({
 	Name = "🛑 Panic Clean (Tắt Sạch ESP/Aim/Noclip)",
 	Callback = function()
-		SaveData.PlayerESP = false SaveData.PlayerTracer = false SaveData.AimHead = false
-		SaveData.ShowAimCircle = false SaveData.Noclip = false SaveData.HitboxEnabled = false SaveData.AimTargetName = ""
+		SaveData.PlayerESP = false
+		SaveData.PlayerTracer = false
+		SaveData.AimHead = false
+		SaveData.ShowAimCircle = false
+		SaveData.Noclip = false
+		SaveData.HitboxEnabled = false
+		SaveData.AimTargetName = ""
 		Save()
 		if dupBannerLabel then dupBannerLabel.Visible = false end
-		refreshAllPlayerESP() refreshHitbox() clearCustomESP()
+		refreshAllPlayerESP()
+		refreshHitbox()
+		clearCustomESP()
 		for _, r in ipairs({ aimOuterBg, aimMainRing, aimInnerRing }) do if r then r.Visible = false end end
 		if aimCircleFrame then aimCircleFrame.Visible = false end
 	end
 })
 
 trackConn(player.Idled:Connect(function()
-	if SaveData.AntiAFK then VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new()) end
+	if SaveData.AntiAFK then
+		VirtualUser:CaptureController()
+		VirtualUser:ClickButton2(Vector2.new())
+	end
 end))
 
 if getgenv then
 	getgenv().BORY_ULTRA_CLEANUP = function()
 		clearConns()
-		if promptConn then pcall(function() promptConn:Disconnect() end) end
-		if xoaHuConn then pcall(function() xoaHuConn:Disconnect() end) end
-		if fbConn then pcall(function() fbConn:Disconnect() end) end
 		DisableLookLock()
 		refreshHitbox()
 		clearCustomESP()
 		for plr in pairs(PlayerESPObjects) do removePlayerESP(plr) end
 		for _, r in ipairs({ aimOuterBg, aimMainRing, aimInnerRing }) do if r then pcall(function() r:Remove() end) end end
 		if activeGuiSound then pcall(function() activeGuiSound:Destroy() end) end
+		cleanupOldGuis()
 	end
 end
