@@ -17,7 +17,7 @@ local player = Players.LocalPlayer
 local PlaceId = game.PlaceId
 local AVATAR_ASSET = "rbxassetid://93792227174261"
 local DEFAULT_OPEN_SOUND_ID = "rbxassetid://1460707372"
-local AUTO_RELOAD_RAW_URL = "https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/songthanbryVmot"
+local AUTO_RELOAD_RAW_URL = "https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/allgame"
 
 local function getGuiParent()
 	if gethui then
@@ -277,7 +277,7 @@ local function PlayCoolLoadingScreen(duration)
 	title.Size = UDim2.new(1, -86, 0, 48)
 	title.Position = UDim2.new(0, 74, 0, 14)
 	title.BackgroundTransparency = 1
-	title.Text = "hack AlexRyDZ"
+	title.Text = "HACK ALEXRYDZ NHẤT THẾ GIỚI"
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
 	title.TextStrokeColor3 = Color3.fromRGB(0, 245, 255)
@@ -334,8 +334,8 @@ PlayCoolLoadingScreen(2)
 local beforeRedz = snapshotGuis()
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/farehamhz/RedzLib/refs/heads/main/RedzLib"))()
 local Window = Library:MakeWindow({
-	Title = "Script Bô Ry — ULTRA v3.2",
-	SubTitle = "hack AlexRyDZ",
+	Title = "Script Bô Ry — ULTRA v2",
+	SubTitle = "HACK ALEXRYDZ NHẤT THẾ GIỚI",
 	SaveFolder = "BORY_ULTRA"
 })
 collectNewGuis(beforeRedz)
