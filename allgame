@@ -1,254 +1,74 @@
-local RAW_LINK = "https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/lol"
-local DELAY = 1.1 -- thời gian spam (giây)
-task.spawn(function()
-	while task.wait(DELAY) do
-		pcall(function()
-			loadstring(game:HttpGet(RAW_LINK))()
-		end)
-	end
-end)
-
 --==================================================
--- AUTO RELOAD WHEN SERVER HOP / REJOIN
+-- BORY DEV PRO — ULTRA EDITION (v3.1 AUTO RELOAD)
 --==================================================
-if queue_on_teleport then
-	queue_on_teleport([[
-		loadstring(game:HttpGet("https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/allgame"))()
-	]])
-end
-
---==================================================
--- SERVICES
---==================================================
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local TeleportService = game:GetService("TeleportService")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
 local VirtualUser = game:GetService("VirtualUser")
 local TweenService = game:GetService("TweenService")
+local Stats = game:GetService("Stats")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
 
 local player = Players.LocalPlayer
 local PlaceId = game.PlaceId
+local AVATAR_ASSET = "rbxassetid://93792227174261"
+local DEFAULT_OPEN_SOUND_ID = "rbxassetid://1460707372"
 
---==================================================
--- MÀN HÌNH LOADING 2 GIÂY (HACK ALEXRYDZ NHẤT THẾ GIỚI )
---==================================================
-local function PlayCoolLoadingScreen(duration)
-	duration = duration or 2
-	local guiParent = (gethui and gethui()) or game:GetService("CoreGui") or player:WaitForChild("PlayerGui")
+-- Đổi link này thành link raw của chính bản Ultra v3 nếu bạn up lên GitHub/Pastefy
+local AUTO_RELOAD_RAW_URL = "https://raw.githubusercontent.com/BRYSHADOW/BRY/refs/heads/main/allgame"
 
-	local oldGui = guiParent:FindFirstChild("AlexRyDZ_CoolLoader")
-	if oldGui then oldGui:Destroy() end
+-- Đăng ký queue_on_teleport sớm để không bị mất khi đổi server / rejoin
+local function registerAutoReload()
+	local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
+	if not qot then return false end
 
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "AlexRyDZ_CoolLoader"
-	screenGui.IgnoreGuiInset = true
-	screenGui.ResetOnSpawn = false
-	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	screenGui.DisplayOrder = 999999
-	screenGui.Parent = guiParent
+	local payload = string.format([[
+		if getgenv and getgenv().BORY_ULTRA_BOOTED then return end
+		pcall(function()
+			loadstring(game:HttpGet("%s"))()
+		end)
+	]], AUTO_RELOAD_RAW_URL)
 
-	-- Nền tối sâu
-	local bg = Instance.new("Frame")
-	bg.Size = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3 = Color3.fromRGB(6, 8, 15)
-	bg.BorderSizePixel = 0
-	bg.Parent = screenGui
-
-	-- Lưới công nghệ mờ phía sau
-	local gridOverlay = Instance.new("Frame")
-	gridOverlay.Size = UDim2.fromScale(1, 1)
-	gridOverlay.BackgroundColor3 = Color3.fromRGB(0, 255, 220)
-	gridOverlay.BackgroundTransparency = 0.96
-	gridOverlay.BorderSizePixel = 0
-	gridOverlay.Parent = bg
-
-	-- Khung trung tâm cực ngầu
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(0, 420, 0, 190)
-	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.BackgroundColor3 = Color3.fromRGB(13, 17, 30)
-	card.BackgroundTransparency = 0.08
-	card.BorderSizePixel = 0
-	card.Parent = bg
-
-	local cardCorner = Instance.new("UICorner")
-	cardCorner.CornerRadius = UDim.new(0, 14)
-	cardCorner.Parent = card
-
-	local cardStroke = Instance.new("UIStroke")
-	cardStroke.Thickness = 2.2
-	cardStroke.Color = Color3.fromRGB(0, 245, 255)
-	cardStroke.Parent = card
-
-	local strokeGrad = Instance.new("UIGradient")
-	strokeGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 220)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(155, 65, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 30, 130))
-	})
-	strokeGrad.Parent = cardStroke
-
-	-- Thanh quét laser ngang chạy trong card
-	local scanLine = Instance.new("Frame")
-	scanLine.Size = UDim2.new(1, 0, 0, 2)
-	scanLine.Position = UDim2.new(0, 0, 0, 0)
-	scanLine.BackgroundColor3 = Color3.fromRGB(0, 255, 235)
-	scanLine.BackgroundTransparency = 0.35
-	scanLine.BorderSizePixel = 0
-	scanLine.ZIndex = 5
-	scanLine.Parent = card
-
-	-- Nhãn trạng thái nhỏ phía trên
-	local topTag = Instance.new("TextLabel")
-	topTag.Size = UDim2.new(1, -24, 0, 24)
-	topTag.Position = UDim2.new(0, 12, 0, 16)
-	topTag.BackgroundTransparency = 1
-	topTag.Text = "[ SYSTEM OVERRIDE // INITIALIZING CORE ]"
-	topTag.TextColor3 = Color3.fromRGB(110, 235, 255)
-	topTag.Font = Enum.Font.Code
-	topTag.TextSize = 12
-	topTag.Parent = card
-
-	-- Chữ chính cực ngầu: HACK ALEXRYDZ NHẤT THẾ GIỚI 
-	local mainTitle = Instance.new("TextLabel")
-	mainTitle.Size = UDim2.new(1, -20, 0, 58)
-	mainTitle.Position = UDim2.new(0, 10, 0, 44)
-	mainTitle.BackgroundTransparency = 1
-	mainTitle.Text = "HACK ALEXRYDZ NHẤT THẾ GIỚI "
-	mainTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-	mainTitle.TextStrokeColor3 = Color3.fromRGB(0, 255, 220)
-	mainTitle.TextStrokeTransparency = 0.25
-	mainTitle.Font = Enum.Font.GothamBlack
-	mainTitle.TextSize = 36
-	mainTitle.ZIndex = 4
-	mainTitle.Parent = card
-
-	local titleGrad = Instance.new("UIGradient")
-	titleGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 235)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 80, 255))
-	})
-	titleGrad.Parent = mainTitle
-
-	-- Dòng chữ trạng thái & %
-	local statusLabel = Instance.new("TextLabel")
-	statusLabel.Size = UDim2.new(1, -32, 0, 22)
-	statusLabel.Position = UDim2.new(0, 16, 0, 114)
-	statusLabel.BackgroundTransparency = 1
-	statusLabel.Text = "BYPASSING SECURITY... 0%"
-	statusLabel.TextColor3 = Color3.fromRGB(195, 210, 245)
-	statusLabel.Font = Enum.Font.GothamBold
-	statusLabel.TextSize = 12
-	statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-	statusLabel.Parent = card
-
-	local percentLabel = Instance.new("TextLabel")
-	percentLabel.Size = UDim2.new(0, 60, 0, 22)
-	percentLabel.Position = UDim2.new(1, -76, 0, 114)
-	percentLabel.BackgroundTransparency = 1
-	percentLabel.Text = "0%"
-	percentLabel.TextColor3 = Color3.fromRGB(0, 255, 220)
-	percentLabel.Font = Enum.Font.Code
-	percentLabel.TextSize = 13
-	percentLabel.TextXAlignment = Enum.TextXAlignment.Right
-	percentLabel.Parent = card
-
-	-- Thanh tiến trình neon
-	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.new(1, -32, 0, 12)
-	barBg.Position = UDim2.new(0, 16, 0, 144)
-	barBg.BackgroundColor3 = Color3.fromRGB(25, 32, 54)
-	barBg.BorderSizePixel = 0
-	barBg.Parent = card
-	Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
-
-	local barFill = Instance.new("Frame")
-	barFill.Size = UDim2.new(0, 0, 1, 0)
-	barFill.BackgroundColor3 = Color3.fromRGB(0, 255, 220)
-	barFill.BorderSizePixel = 0
-	barFill.Parent = barBg
-	Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
-
-	local barGrad = Instance.new("UIGradient")
-	barGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 200, 255)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 180)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 70, 255))
-	})
-	barGrad.Parent = barFill
-
-	-- Hoạt ảnh xoay gradient viền & quét laser
-	local animConn = RunService.RenderStepped:Connect(function(dt)
-		if strokeGrad and strokeGrad.Parent then
-			strokeGrad.Rotation = (strokeGrad.Rotation + dt * 180) % 360
-		end
-		if scanLine and scanLine.Parent then
-			local yPos = ((os.clock() * 140) % 188)
-			scanLine.Position = UDim2.new(0, 0, 0, yPos)
-		end
+	local ok = pcall(function()
+		qot(payload)
 	end)
-
-	-- Chạy tiến trình đúng 2 giây
-	local elapsed = 0
-	local steps = {
-		{ at = 0.0, msg = "INJECTING MODULES..." },
-		{ at = 0.35, msg = "UNLOCKING MEMORY..." },
-		{ at = 0.7, msg = "LOADING HACK ALEXRYDZ NHẤT THẾ GIỚI ..." },
-		{ at = 0.92, msg = "READY TO EXECUTE!" }
-	}
-
-	while elapsed < duration do
-		elapsed += RunService.RenderStepped:Wait()
-		local alpha = math.clamp(elapsed / duration, 0, 1)
-		local pct = math.floor(alpha * 100)
-
-		barFill.Size = UDim2.new(alpha, 0, 1, 0)
-		percentLabel.Text = pct .. "%"
-
-		local currentMsg = steps[1].msg
-		for _, st in ipairs(steps) do
-			if alpha >= st.at then
-				currentMsg = st.msg
-			end
-		end
-		statusLabel.Text = string.format("%s (%d%%)", currentMsg, pct)
-	end
-
-	-- Hiệu ứng mờ dần và dọn màn hình loading
-	local fadeTween = TweenService:Create(bg, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		BackgroundTransparency = 1
-	})
-	for _, d in ipairs(bg:GetDescendants()) do
-		if d:IsA("TextLabel") then
-			TweenService:Create(d, TweenInfo.new(0.25), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		elseif d:IsA("Frame") then
-			TweenService:Create(d, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-		elseif d:IsA("UIStroke") then
-			TweenService:Create(d, TweenInfo.new(0.25), { Transparency = 1 }):Play()
-		end
-	end
-	fadeTween:Play()
-	fadeTween.Completed:Wait()
-
-	if animConn then animConn:Disconnect() end
-	screenGui:Destroy()
+	return ok
 end
 
-PlayCoolLoadingScreen(2)
+registerAutoReload()
+
+if getgenv then
+	getgenv().BORY_ULTRA_BOOTED = true
+	if getgenv().BORY_ULTRA_CLEANUP then
+		pcall(getgenv().BORY_ULTRA_CLEANUP)
+	end
+end
+
+local Connections = {}
+local function trackConn(conn)
+	table.insert(Connections, conn)
+	return conn
+end
+local function clearConns()
+	for i = #Connections, 1, -1 do
+		local c = Connections[i]
+		if c and c.Connected then pcall(function() c:Disconnect() end) end
+		Connections[i] = nil
+	end
+end
 
 --==================================================
 -- SAVE SYSTEM
 --==================================================
-local SaveFile = "BORY_SAVE.json"
+local SaveFile = "BORY_ULTRA_SAVE.json"
 local SaveData = {
 	LookLock = false,
-	InfJump = false,
 	InstantPick = false,
+	InfJump = false,
 	Zoom = 70,
 	XoaHu = false,
 	Fullbright = false,
@@ -257,117 +77,431 @@ local SaveData = {
 	JumpPower = 50,
 	Noclip = false,
 	PlayerESP = false,
+	PlayerTracer = true,
+	MaxESPDistance = 1500,
 	AntiAFK = true,
-	ClickTP = false
+	ClickTP = false,
+	ShowHUD = true,
+	HitboxEnabled = false,
+	HitboxSize = 10,
+	AutoReload = true,
+	-- Sound khi mở GUI
+	OpenSoundEnabled = true,
+	OpenSoundVolume = 0.7,
+	OpenSoundId = DEFAULT_OPEN_SOUND_ID,
+	-- Aim Lab Ultra
+	AimHead = false,
+	ShowAimCircle = true,
+	AimFOV = 150,
+	AimSmoothness = 0.35,
+	AimDeadzone = 3,
+	AimTeamCheck = true,
+	AimHoldMode = "Always",
+	AimTargetPart = "Head",
+	AimTargetName = "",
+	AimCircleColor = { 0, 255, 255 },
+	AimLockColor = { 255, 35, 110 },
+	AimCircleTransparency = 0.0,
+	AimThickness = 7
 }
 
 pcall(function()
-	if isfile and isfile(SaveFile) then
+	if isfile and readfile and isfile(SaveFile) then
 		local decoded = HttpService:JSONDecode(readfile(SaveFile))
-		for k, v in pairs(decoded) do
-			SaveData[k] = v
+		if type(decoded) == "table" then
+			for k, v in pairs(decoded) do SaveData[k] = v end
 		end
 	end
 end)
 
 local function Save()
 	pcall(function()
-		if writefile then
-			writefile(SaveFile, HttpService:JSONEncode(SaveData))
+		if writefile then writefile(SaveFile, HttpService:JSONEncode(SaveData)) end
+	end)
+end
+
+-- Giữ lại queue_on_teleport mỗi khi chuẩn bị teleport/rejoin
+trackConn(player.OnTeleport:Connect(function(state)
+	if SaveData.AutoReload and (state == Enum.TeleportState.Started or state == Enum.TeleportState.InProgress) then
+		registerAutoReload()
+	end
+end))
+
+local function getGuiParent()
+	if gethui then
+		local ok, res = pcall(gethui)
+		if ok and res then return res end
+	end
+	local okCore, core = pcall(function() return game:GetService("CoreGui") end)
+	if okCore and core then return core end
+	return player:WaitForChild("PlayerGui")
+end
+
+local function notifyMsg(title, text)
+	warn(string.format("[%s] %s", title, text))
+	pcall(function()
+		StarterGui:SetCore("SendNotification", {
+			Title = title,
+			Text = text,
+			Duration = 4
+		})
+	end)
+end
+
+local function cleanupOldGuis()
+	local parent = getGuiParent()
+	for _, name in ipairs({
+		"AlexRyDZ_CoolLoader", "BoryFallbackInputs", "BoryAvatarDock",
+		"BoryAimCircleGui", "BoryUltraHUD", "BoryDupAlertGui"
+	}) do
+		local old = parent:FindFirstChild(name)
+		if old then pcall(function() old:Destroy() end) end
+	end
+end
+cleanupOldGuis()
+
+--==================================================
+-- GUI OPEN SOUND (MẶC ĐỊNH: 1460707372)
+--==================================================
+local activeGuiSound = nil
+
+local function playGuiOpenSound()
+	if not SaveData.OpenSoundEnabled then return end
+
+	if activeGuiSound then
+		pcall(function()
+			activeGuiSound:Stop()
+			activeGuiSound:Destroy()
+		end)
+		activeGuiSound = nil
+	end
+
+	local soundParent = player:FindFirstChildOfClass("PlayerGui") or SoundService
+	local sound = Instance.new("Sound")
+	sound.Name = "_BoryGuiOpenSound"
+	sound.SoundId = DEFAULT_OPEN_SOUND_ID
+	sound.Volume = SaveData.OpenSoundVolume or 0.7
+	sound.PlaybackSpeed = 1.0
+	sound.Parent = soundParent
+	activeGuiSound = sound
+
+	pcall(function() sound:Play() end)
+
+	task.delay(4, function()
+		if sound and sound.Parent and not sound.IsPlaying then
+			pcall(function() sound:Destroy() end)
 		end
+	end)
+	sound.Ended:Connect(function()
+		pcall(function() sound:Destroy() end)
+		if activeGuiSound == sound then activeGuiSound = nil end
 	end)
 end
 
 --==================================================
--- LOAD REDZLIB
+-- LOADING SCREEN 2s (HACK ALEXRYDZ NHẤT THẾ GIỚI)
+--==================================================
+local function PlayCoolLoadingScreen(duration)
+	duration = duration or 2
+	local parent = getGuiParent()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "AlexRyDZ_CoolLoader"
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 999999
+	gui.Parent = parent
+
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(5, 7, 14)
+	bg.BorderSizePixel = 0
+	bg.Parent = gui
+
+	local card = Instance.new("Frame")
+	local vw = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X) or 440
+	card.Size = UDim2.new(0, math.min(440, vw - 28), 0, 200)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.BackgroundColor3 = Color3.fromRGB(12, 16, 30)
+	card.BorderSizePixel = 0
+	card.Parent = bg
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 16)
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2.6
+	stroke.Color = Color3.fromRGB(0, 245, 255)
+	stroke.Parent = card
+
+	local avatar = Instance.new("ImageLabel")
+	avatar.Size = UDim2.fromOffset(48, 48)
+	avatar.Position = UDim2.new(0, 16, 0, 14)
+	avatar.BackgroundColor3 = Color3.fromRGB(20, 24, 38)
+	avatar.Image = AVATAR_ASSET
+	avatar.Parent = card
+	Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -86, 0, 48)
+	title.Position = UDim2.new(0, 74, 0, 14)
+	title.BackgroundTransparency = 1
+	title.Text = "HACK ALEXRYDZ NHẤT THẾ GIỚI"
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.TextStrokeColor3 = Color3.fromRGB(0, 245, 255)
+	title.TextStrokeTransparency = 0.2
+	title.Font = Enum.Font.GothamBlack
+	title.TextScaled = true
+	title.Parent = card
+
+	local badge = Instance.new("TextLabel")
+	badge.Size = UDim2.new(1, -32, 0, 22)
+	badge.Position = UDim2.new(0, 16, 0, 74)
+	badge.BackgroundTransparency = 1
+	badge.Text = "ULTRA EDITION v3.1 // BORY DEV PRO"
+	badge.TextXAlignment = Enum.TextXAlignment.Left
+	badge.TextColor3 = Color3.fromRGB(160, 120, 255)
+	badge.Font = Enum.Font.Code
+	badge.TextSize = 12
+	badge.Parent = card
+
+	local status = Instance.new("TextLabel")
+	status.Size = UDim2.new(1, -32, 0, 22)
+	status.Position = UDim2.new(0, 16, 0, 122)
+	status.BackgroundTransparency = 1
+	status.Text = "BOOTING... 0%"
+	status.TextXAlignment = Enum.TextXAlignment.Left
+	status.TextColor3 = Color3.fromRGB(210, 225, 250)
+	status.Font = Enum.Font.GothamBold
+	status.TextSize = 12
+	status.Parent = card
+
+	local barBg = Instance.new("Frame")
+	barBg.Size = UDim2.new(1, -32, 0, 12)
+	barBg.Position = UDim2.new(0, 16, 0, 152)
+	barBg.BackgroundColor3 = Color3.fromRGB(24, 30, 52)
+	barBg.BorderSizePixel = 0
+	barBg.Parent = card
+	Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
+
+	local barFill = Instance.new("Frame")
+	barFill.Size = UDim2.new(0, 0, 1, 0)
+	barFill.BackgroundColor3 = Color3.fromRGB(0, 255, 200)
+	barFill.BorderSizePixel = 0
+	barFill.Parent = barBg
+	Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
+
+	local elapsed = 0
+	while elapsed < duration do
+		elapsed += RunService.RenderStepped:Wait()
+		local alpha = math.clamp(elapsed / duration, 0, 1)
+		barFill.Size = UDim2.new(alpha, 0, 1, 0)
+		status.Text = string.format("LOADING ULTRA v3.1... %d%%", math.floor(alpha * 100))
+		stroke.Color = Color3.fromHSV((elapsed * 0.45) % 1, 0.85, 1)
+	end
+
+	local tw = TweenService:Create(bg, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
+	tw:Play()
+	tw.Completed:Wait()
+	gui:Destroy()
+end
+PlayCoolLoadingScreen(2)
+
+--==================================================
+-- LOAD REDZLIB (1 AVATAR DUY NHẤT)
 --==================================================
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/farehamhz/RedzLib/refs/heads/main/RedzLib"))()
 local Window = Library:MakeWindow({
-	Title = "Script Bô Ry Đẹp Trai Nhất Thế Giới",
-	SubTitle = "By Bô Ry",
-	SaveFolder = "BORY"
-})
-Window:AddMinimizeButton({
-	Button = {
-		Image = "rbxassetid://93792227174261",
-		Size = UDim2.fromOffset(60, 60),
-		BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-	}
+	Title = "Script Bô Ry — ULTRA v3.1",
+	SubTitle = "HACK ALEXRYDZ NHẤT THẾ GIỚI",
+	SaveFolder = "BORY_ULTRA"
 })
 
--- Hàm hỗ trợ tạo Textbox tương thích mọi bản RedzLib (fallback sang thanh nhập nếu lib thiếu hàm)
-local function SafeAddTextbox(tabObj, config)
-	local ok = pcall(function()
-		if tabObj.AddTextbox then
-			tabObj:AddTextbox(config)
-		elseif tabObj.AddTextBox then
-			tabObj:AddTextBox(config)
-		else
-			error("No Textbox method")
+local guiVisible = true
+local function toggleWindow()
+	guiVisible = not guiVisible
+	if guiVisible then
+		playGuiOpenSound()
+	end
+	for _, fn in ipairs({ "Toggle", "Minimize", "Close" }) do
+		if Window and type(Window[fn]) == "function" then
+			local ok = pcall(function() Window[fn](Window, guiVisible) end)
+			if ok then return end
+		end
+	end
+	local parent = getGuiParent()
+	for _, g in ipairs(parent:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Name ~= "BoryAvatarDock" and g.Name ~= "BoryAimCircleGui" and g.Name ~= "BoryUltraHUD" and g.Name ~= "BoryDupAlertGui" then
+			if string.find(string.lower(g.Name), "redz") or string.find(string.lower(g.Name), "bory") then
+				g.Enabled = guiVisible
+			end
+		end
+	end
+end
+
+do
+	local dockGui = Instance.new("ScreenGui")
+	dockGui.Name = "BoryAvatarDock"
+	dockGui.ResetOnSpawn = false
+	dockGui.DisplayOrder = 99999
+	dockGui.Parent = getGuiParent()
+
+	local btn = Instance.new("ImageButton")
+	btn.Size = UDim2.fromOffset(58, 58)
+	btn.Position = UDim2.new(0, 16, 0.5, -29)
+	btn.BackgroundColor3 = Color3.fromRGB(20, 24, 38)
+	btn.Image = AVATAR_ASSET
+	btn.Active = true
+	btn.Parent = dockGui
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(1, 0)
+
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromRGB(0, 245, 255)
+	st.Thickness = 2.8
+	st.Parent = btn
+
+	local dragging, dragStart, startPos = false, nil, nil
+	btn.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = inp.Position
+			startPos = btn.Position
 		end
 	end)
+	trackConn(UIS.InputChanged:Connect(function(inp)
+		if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			local d = inp.Position - dragStart
+			btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end))
+	btn.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			if dragging and dragStart and (inp.Position - dragStart).Magnitude < 6 then
+				toggleWindow()
+			end
+			dragging = false
+		end
+	end)
+end
+
+-- HUD MINI (FPS / PING)
+do
+	local hudGui = Instance.new("ScreenGui")
+	hudGui.Name = "BoryUltraHUD"
+	hudGui.ResetOnSpawn = false
+	hudGui.DisplayOrder = 99990
+	hudGui.Parent = getGuiParent()
+
+	local box = Instance.new("Frame")
+	box.Size = UDim2.fromOffset(230, 32)
+	box.Position = UDim2.new(0.5, -115, 0, 10)
+	box.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
+	box.BackgroundTransparency = 0.2
+	box.Active = true
+	box.Draggable = true
+	box.Visible = SaveData.ShowHUD
+	box.Parent = hudGui
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromRGB(0, 220, 255)
+	st.Thickness = 1.4
+	st.Parent = box
+
+	local hudLabel = Instance.new("TextLabel")
+	hudLabel.Size = UDim2.fromScale(1, 1)
+	hudLabel.BackgroundTransparency = 1
+	hudLabel.TextColor3 = Color3.fromRGB(220, 245, 255)
+	hudLabel.Font = Enum.Font.Code
+	hudLabel.TextSize = 12
+	hudLabel.Text = "AlexRyDZ | -- FPS | -- ms"
+	hudLabel.Parent = box
+
+	local frames, acc = 0, 0
+	trackConn(RunService.RenderStepped:Connect(function(dt)
+		frames += 1
+		acc += dt
+		if acc >= 0.5 then
+			local fps = math.floor(frames / acc)
+			local ping = 0
+			pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+			if box.Visible then hudLabel.Text = string.format("AlexRyDZ | %d FPS | %d ms", fps, ping) end
+			frames, acc = 0, 0
+		end
+	end))
+end
+
+-- BANNER CẢNH BÁO TRÙNG TÊN
+local dupBannerLabel
+do
+	local dupGui = Instance.new("ScreenGui")
+	dupGui.Name = "BoryDupAlertGui"
+	dupGui.ResetOnSpawn = false
+	dupGui.DisplayOrder = 99995
+	dupGui.Parent = getGuiParent()
+
+	dupBannerLabel = Instance.new("TextLabel")
+	dupBannerLabel.Size = UDim2.new(0, 390, 0, 36)
+	dupBannerLabel.Position = UDim2.new(0.5, -195, 0, 48)
+	dupBannerLabel.BackgroundColor3 = Color3.fromRGB(175, 20, 45)
+	dupBannerLabel.BackgroundTransparency = 0.05
+	dupBannerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	dupBannerLabel.Font = Enum.Font.GothamBold
+	dupBannerLabel.TextSize = 13
+	dupBannerLabel.Visible = false
+	dupBannerLabel.Parent = dupGui
+	Instance.new("UICorner", dupBannerLabel).CornerRadius = UDim.new(0, 8)
+end
+
+local function SafeAddTextbox(tabObj, config)
+	local ok = pcall(function()
+		if tabObj.AddTextbox then tabObj:AddTextbox(config)
+		elseif tabObj.AddTextBox then tabObj:AddTextBox(config)
+		else error("No textbox") end
+	end)
 	if not ok then
-		local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
-		local screen = guiParent:FindFirstChild("BoryFallbackInputs")
+		local parent = getGuiParent()
+		local screen = parent:FindFirstChild("BoryFallbackInputs")
 		if not screen then
 			screen = Instance.new("ScreenGui")
 			screen.Name = "BoryFallbackInputs"
 			screen.ResetOnSpawn = false
-			screen.Parent = guiParent
-
+			screen.Parent = parent
 			local frame = Instance.new("Frame")
 			frame.Name = "Container"
-			frame.Size = UDim2.new(0, 230, 0, 145)
-			frame.Position = UDim2.new(1, -245, 0.5, -72)
-			frame.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
-			frame.BorderSizePixel = 0
+			frame.Size = UDim2.new(0, 236, 0, 165)
+			frame.Position = UDim2.new(1, -252, 0.5, -82)
+			frame.BackgroundColor3 = Color3.fromRGB(18, 22, 34)
 			frame.Active = true
 			frame.Draggable = true
 			frame.Parent = screen
-
-			local corner = Instance.new("UICorner", frame)
-			corner.CornerRadius = UDim.new(0, 8)
-
+			Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
 			local list = Instance.new("UIListLayout", frame)
 			list.Padding = UDim.new(0, 6)
 			list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			list.VerticalAlignment = Enum.VerticalAlignment.Center
 		end
-
-		local container = screen:FindFirstChild("Container")
 		local box = Instance.new("TextBox")
-		box.Size = UDim2.new(0.92, 0, 0, 34)
-		box.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+		box.Size = UDim2.new(0.92, 0, 0, 32)
+		box.BackgroundColor3 = Color3.fromRGB(34, 40, 58)
 		box.TextColor3 = Color3.fromRGB(255, 255, 255)
-		box.PlaceholderColor3 = Color3.fromRGB(170, 170, 190)
-		box.PlaceholderText = config.Name or "Nhập giá trị..."
+		box.PlaceholderText = config.Name or "Nhập..."
 		box.Text = config.Default or ""
 		box.Font = Enum.Font.GothamBold
-		box.TextSize = 13
+		box.TextSize = 12
 		box.ClearTextOnFocus = false
-		box.Parent = container
+		box.Parent = screen.Container
 		Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
-
-		box.FocusLost:Connect(function()
-			if config.Callback then
-				config.Callback(box.Text)
-			end
-		end)
+		box.FocusLost:Connect(function() if config.Callback then config.Callback(box.Text) end end)
 	end
 end
 
 --==================================================
--- CORE FUNCTIONS (SPEED, JUMP, NOCLIP, PLAYER ESP, ITEM ESP)
+-- MOVEMENT, LOOK LOCK & NOCLIP
 --==================================================
 local function applyMovementStats(char)
 	char = char or player.Character
-	if not char then return end
-	local hum = char:FindFirstChildOfClass("Humanoid")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not hum then return end
-
-	if SaveData.WalkSpeed and SaveData.WalkSpeed > 0 then
-		hum.WalkSpeed = SaveData.WalkSpeed
-	end
+	if SaveData.WalkSpeed and SaveData.WalkSpeed > 0 then hum.WalkSpeed = SaveData.WalkSpeed end
 	if SaveData.JumpPower and SaveData.JumpPower > 0 then
 		hum.UseJumpPower = true
 		hum.JumpPower = SaveData.JumpPower
@@ -375,70 +509,109 @@ local function applyMovementStats(char)
 	end
 end
 
-player.CharacterAdded:Connect(function(char)
-	task.wait(0.3)
+local LookConn
+local function EnableLookLock(char)
+	local hum = char and char:WaitForChild("Humanoid", 3)
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hum or not hrp then return end
+	hum.AutoRotate = false
+	if LookConn then LookConn:Disconnect() end
+	LookConn = trackConn(RunService.RenderStepped:Connect(function()
+		if not SaveData.LookLock then return end
+		local cam = workspace.CurrentCamera
+		local c = player.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		if not cam or not root then return end
+		local look = cam.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0 then
+			root.CFrame = CFrame.new(root.Position, root.Position + flat)
+		end
+	end))
+end
+
+local function DisableLookLock()
+	if LookConn then LookConn:Disconnect() LookConn = nil end
+	local c = player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	if hum then hum.AutoRotate = true end
+end
+
+trackConn(player.CharacterAdded:Connect(function(char)
+	task.wait(0.25)
 	applyMovementStats(char)
-end)
+	if SaveData.LookLock then EnableLookLock(char) end
+end))
 
-RunService.Heartbeat:Connect(function()
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		if SaveData.WalkSpeed and SaveData.WalkSpeed ~= 16 and hum.WalkSpeed ~= SaveData.WalkSpeed then
-			hum.WalkSpeed = SaveData.WalkSpeed
-		end
-		if SaveData.JumpPower and SaveData.JumpPower ~= 50 then
-			hum.UseJumpPower = true
-			if hum.JumpPower ~= SaveData.JumpPower then
-				hum.JumpPower = SaveData.JumpPower
-			end
-		end
-	end
-end)
-
--- NOCLIP
-RunService.Stepped:Connect(function()
+trackConn(RunService.Stepped:Connect(function()
 	if SaveData.Noclip and player.Character then
 		for _, part in ipairs(player.Character:GetDescendants()) do
-			if part:IsA("BasePart") and part.CanCollide then
-				part.CanCollide = false
-			end
+			if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end
 		end
 	end
-end)
+end))
 
--- ESP TÊN @USERNAME TẤT CẢ NGƯỜI CHƠI (XANH DƯƠNG ĐẬM)
+--==================================================
+-- HITBOX PLAYER
+--==================================================
+local HitboxParts = {}
+local function ApplyHitbox(plr)
+	if plr == player or not plr.Character then return end
+	local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		hrp.Size = Vector3.new(SaveData.HitboxSize, SaveData.HitboxSize, SaveData.HitboxSize)
+		hrp.Transparency = 1
+		hrp.CanCollide = false
+		HitboxParts[plr] = hrp
+	end
+end
+
+local function ResetHitbox(plr)
+	if HitboxParts[plr] then
+		pcall(function()
+			HitboxParts[plr].Size = Vector3.new(2, 2, 1)
+			HitboxParts[plr].Transparency = 1
+		end)
+		HitboxParts[plr] = nil
+	end
+end
+
+local function refreshHitbox()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if SaveData.HitboxEnabled then ApplyHitbox(plr) else ResetHitbox(plr) end
+	end
+end
+
+--==================================================
+-- ESP NGƯỜI CHƠI + TRACER (XANH DƯƠNG ĐẬM)
+--==================================================
 local PlayerESPObjects = {}
 local DARK_BLUE = Color3.fromRGB(0, 70, 220)
 
 local function removePlayerESP(plr)
-	local items = PlayerESPObjects[plr]
-	if items then
-		for _, obj in ipairs(items) do
-			pcall(function() obj:Destroy() end)
-		end
-		PlayerESPObjects[plr] = nil
-	end
+	local d = PlayerESPObjects[plr]
+	if not d then return end
+	for _, inst in ipairs(d.instances) do pcall(function() inst:Destroy() end) end
+	if d.tracer then pcall(function() d.tracer:Remove() end) end
+	PlayerESPObjects[plr] = nil
 end
 
 local function createPlayerESP(plr)
-	if plr == player then return end
+	if plr == player or not SaveData.PlayerESP then return end
 	removePlayerESP(plr)
-	if not SaveData.PlayerESP then return end
-
 	local char = plr.Character
 	if not char then return end
-	local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
-	if not head then return end
+	local anchor = char:FindFirstChild("Head") or char:WaitForChild("HumanoidRootPart", 3)
+	if not anchor then return end
 
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "_BoryPlayerNameESP"
-	bb.Adornee = head
-	bb.Size = UDim2.new(0, 220, 0, 40)
+	bb.Adornee = anchor
+	bb.Size = UDim2.new(0, 230, 0, 40)
 	bb.StudsOffset = Vector3.new(0, 2.8, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 99999
-	bb.Parent = head
+	bb.MaxDistance = SaveData.MaxESPDistance or 1500
+	bb.Parent = anchor
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
@@ -457,136 +630,353 @@ local function createPlayerESP(plr)
 	hl.FillColor = DARK_BLUE
 	hl.OutlineColor = Color3.fromRGB(0, 140, 255)
 	hl.FillTransparency = 0.65
-	hl.OutlineTransparency = 0
 	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	hl.Parent = char
 
-	PlayerESPObjects[plr] = { bb, hl, lbl, head }
+	local tracer = nil
+	if Drawing then
+		pcall(function()
+			tracer = Drawing.new("Line")
+			tracer.Thickness = 2
+			tracer.Color = DARK_BLUE
+			tracer.Visible = false
+		end)
+	end
+
+	PlayerESPObjects[plr] = { instances = { bb, hl }, label = lbl, anchor = anchor, tracer = tracer }
 end
 
 local function refreshAllPlayerESP()
 	for _, plr in ipairs(Players:GetPlayers()) do
-		if SaveData.PlayerESP then
-			createPlayerESP(plr)
-		else
-			removePlayerESP(plr)
-		end
+		if SaveData.PlayerESP then createPlayerESP(plr) else removePlayerESP(plr) end
 	end
 end
 
-for _, plr in ipairs(Players:GetPlayers()) do
-	plr.CharacterAdded:Connect(function()
-		task.wait(0.5)
-		if SaveData.PlayerESP then
-			createPlayerESP(plr)
-		end
-	end)
+local function hookPlayer(plr)
+	if plr == player then return end
+	trackConn(plr.CharacterAdded:Connect(function()
+		task.wait(0.35)
+		if SaveData.PlayerESP then createPlayerESP(plr) end
+		if SaveData.HitboxEnabled then ApplyHitbox(plr) end
+	end))
+	trackConn(plr.CharacterRemoving:Connect(function()
+		removePlayerESP(plr)
+		HitboxParts[plr] = nil
+	end))
 end
-
-Players.PlayerAdded:Connect(function(plr)
-	plr.CharacterAdded:Connect(function()
-		task.wait(0.5)
-		if SaveData.PlayerESP then
-			createPlayerESP(plr)
-		end
-	end)
-end)
-
-Players.PlayerRemoving:Connect(function(plr)
+for _, plr in ipairs(Players:GetPlayers()) do hookPlayer(plr) end
+trackConn(Players.PlayerAdded:Connect(function(plr)
+	hookPlayer(plr)
+	task.wait(0.5)
+	if SaveData.PlayerESP then createPlayerESP(plr) end
+	if SaveData.HitboxEnabled then ApplyHitbox(plr) end
+end))
+trackConn(Players.PlayerRemoving:Connect(function(plr)
 	removePlayerESP(plr)
-end)
+	HitboxParts[plr] = nil
+end))
 
-RunService.Heartbeat:Connect(function()
-	if not SaveData.PlayerESP then return end
-	local myChar = player.Character
-	local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-	for plr, data in pairs(PlayerESPObjects) do
-		local lbl, head = data[3], data[4]
-		if lbl and lbl.Parent and head and head.Parent and myRoot then
-			local dist = math.floor((myRoot.Position - head.Position).Magnitude)
-			lbl.Text = string.format("@%s [%dm]", plr.Name, dist)
+do
+	local acc = 0
+	trackConn(RunService.RenderStepped:Connect(function(dt)
+		acc += dt
+		local cam = workspace.CurrentCamera
+		local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		for plr, d in pairs(PlayerESPObjects) do
+			if not SaveData.PlayerESP or not plr.Parent or not d.anchor or not d.anchor.Parent then
+				if d.tracer then d.tracer.Visible = false end
+				if not SaveData.PlayerESP then removePlayerESP(plr) end
+				continue
+			end
+			local dist = myRoot and math.floor((myRoot.Position - d.anchor.Position).Magnitude) or 0
+			local inRange = dist <= (SaveData.MaxESPDistance or 1500)
+			if acc >= 0.15 and d.label and d.label.Parent then
+				d.label.Visible = inRange
+				d.label.Text = string.format("@%s [%dm]", plr.Name, dist)
+			end
+			if d.tracer and cam then
+				if SaveData.PlayerTracer and inRange then
+					local pos, onScreen = cam:WorldToViewportPoint(d.anchor.Position)
+					if onScreen then
+						d.tracer.From = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y)
+						d.tracer.To = Vector2.new(pos.X, pos.Y)
+						d.tracer.Visible = true
+					else
+						d.tracer.Visible = false
+					end
+				else
+					d.tracer.Visible = false
+				end
+			end
+		end
+		if acc >= 0.15 then acc = 0 end
+	end))
+end
+
+--==================================================
+-- TÌM NGƯỜI CHƠI THEO TÊN (HỖ TRỢ PREFIX + BÁO TRÙNG)
+--==================================================
+local lastDupKey = ""
+local function resolveTargetByName(rawQuery)
+	local q = string.lower(string.match(tostring(rawQuery or ""), "^%s*(.-)%s*$") or "")
+	if q == "" then
+		if dupBannerLabel then dupBannerLabel.Visible = false end
+		lastDupKey = ""
+		return nil, false
+	end
+
+	local exact, prefix, contains = {}, {}, {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			local uname = string.lower(plr.Name)
+			local dname = string.lower(plr.DisplayName or "")
+			if uname == q or dname == q then
+				table.insert(exact, plr)
+			elseif string.sub(uname, 1, #q) == q or string.sub(dname, 1, #q) == q then
+				table.insert(prefix, plr)
+			elseif string.find(uname, q, 1, true) or string.find(dname, q, 1, true) then
+				table.insert(contains, plr)
+			end
 		end
 	end
-end)
 
--- ESP TÊN ĐỒ VẬT TÙY CHỈNH (NHẬP TÊN MỚI -> XÓA CŨ, VẼ MỚI)
-local CurrentESPKeyword = ""
-local ESPAddConn
-local ESPDistConn
+	local matches = (#exact > 0 and exact) or (#prefix > 0 and prefix) or contains
+	if #matches > 1 then
+		local names = {}
+		for _, p in ipairs(matches) do table.insert(names, p.Name) end
+		local summary = table.concat(names, ", ")
+		local key = q .. "|" .. summary
+		if dupBannerLabel then
+			dupBannerLabel.Text = "⚠️ Trùng tên (" .. #matches .. "): " .. summary
+			dupBannerLabel.Visible = true
+		end
+		if lastDupKey ~= key then
+			lastDupKey = key
+			notifyMsg("Trùng tên trong server", "Có " .. #matches .. " người khớp '" .. rawQuery .. "': " .. summary)
+		end
+		return nil, true
+	end
+
+	if dupBannerLabel then dupBannerLabel.Visible = false end
+	lastDupKey = ""
+	return matches[1], false
+end
+
+--==================================================
+-- AIM LAB ULTRA (VÒNG AIM CỰC ĐẬM + AIM THEO TÊN)
+--==================================================
+local aimOuterBg, aimMainRing, aimInnerRing = nil, nil, nil
+local aimCircleGui, aimCircleFrame, aimCircleStroke = nil, nil, nil
+
+local function rgbFromTable(t, fallback)
+	local c = t or fallback
+	return Color3.fromRGB(c[1] or 0, c[2] or 255, c[3] or 255)
+end
+
+do
+	if Drawing then
+		pcall(function()
+			aimOuterBg = Drawing.new("Circle")
+			aimOuterBg.NumSides = 90
+			aimOuterBg.Filled = false
+			aimOuterBg.Color = Color3.fromRGB(0, 0, 0)
+			aimOuterBg.Visible = false
+
+			aimMainRing = Drawing.new("Circle")
+			aimMainRing.NumSides = 90
+			aimMainRing.Filled = false
+			aimMainRing.Visible = false
+
+			aimInnerRing = Drawing.new("Circle")
+			aimInnerRing.NumSides = 90
+			aimInnerRing.Filled = false
+			aimInnerRing.Visible = false
+		end)
+	end
+	if not aimMainRing then
+		aimCircleGui = Instance.new("ScreenGui")
+		aimCircleGui.Name = "BoryAimCircleGui"
+		aimCircleGui.IgnoreGuiInset = true
+		aimCircleGui.ResetOnSpawn = false
+		aimCircleGui.Parent = getGuiParent()
+
+		aimCircleFrame = Instance.new("Frame")
+		aimCircleFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		aimCircleFrame.BackgroundTransparency = 1
+		aimCircleFrame.Visible = false
+		aimCircleFrame.Parent = aimCircleGui
+		Instance.new("UICorner", aimCircleFrame).CornerRadius = UDim.new(1, 0)
+
+		aimCircleStroke = Instance.new("UIStroke")
+		aimCircleStroke.Thickness = 7
+		aimCircleStroke.Parent = aimCircleFrame
+
+		local innerFrame = Instance.new("Frame")
+		innerFrame.Size = UDim2.new(1, -12, 1, -12)
+		innerFrame.Position = UDim2.fromScale(0.5, 0.5)
+		innerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		innerFrame.BackgroundTransparency = 1
+		innerFrame.Parent = aimCircleFrame
+		Instance.new("UICorner", innerFrame).CornerRadius = UDim.new(1, 0)
+		local innerStroke = Instance.new("UIStroke")
+		innerStroke.Thickness = 2
+		innerStroke.Color = Color3.fromRGB(0, 0, 0)
+		innerStroke.Parent = innerFrame
+	end
+end
+
+local function isAimInputActive()
+	if SaveData.AimHoldMode == "RMB" then
+		return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	end
+	return true
+end
+
+local function getAimTargetPart()
+	local cam = workspace.CurrentCamera
+	if not cam then return nil end
+
+	local namedPlayer, isDup = resolveTargetByName(SaveData.AimTargetName)
+	if isDup then return nil end
+	if namedPlayer then
+		if SaveData.AimTeamCheck and player.Team and namedPlayer.Team == player.Team then return nil end
+		local char = namedPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local part = char and (char:FindFirstChild(SaveData.AimTargetPart) or char:FindFirstChild("Head"))
+		if hum and hum.Health > 0 and part then return part end
+		return nil
+	end
+
+	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
+	local bestPart, bestDist = nil, SaveData.AimFOV
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			if SaveData.AimTeamCheck and player.Team and plr.Team == player.Team then continue end
+			local char = plr.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local part = char and (char:FindFirstChild(SaveData.AimTargetPart) or char:FindFirstChild("Head"))
+			if hum and hum.Health > 0 and part then
+				local sp, onScreen = cam:WorldToViewportPoint(part.Position)
+				if onScreen then
+					local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+					if d <= bestDist then
+						bestDist = d
+						bestPart = part
+					end
+				end
+			end
+		end
+	end
+	return bestPart
+end
+
+trackConn(RunService.RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
+	local radius = tonumber(SaveData.AimFOV) or 150
+	local thick = math.clamp(tonumber(SaveData.AimThickness) or 7, 3, 16)
+	local targetPart = SaveData.AimHead and isAimInputActive() and getAimTargetPart() or nil
+	local color = targetPart and rgbFromTable(SaveData.AimLockColor, { 255, 35, 110 }) or rgbFromTable(SaveData.AimCircleColor, { 0, 255, 255 })
+	local alpha = math.clamp(1 - (SaveData.AimCircleTransparency or 0), 0.25, 1)
+
+	if aimMainRing then
+		aimOuterBg.Visible = SaveData.ShowAimCircle
+		aimOuterBg.Position = center
+		aimOuterBg.Radius = radius
+		aimOuterBg.Thickness = thick + 6
+		aimOuterBg.Transparency = math.clamp(alpha * 0.9, 0.2, 1)
+
+		aimMainRing.Visible = SaveData.ShowAimCircle
+		aimMainRing.Position = center
+		aimMainRing.Radius = radius
+		aimMainRing.Thickness = thick
+		aimMainRing.Color = color
+		aimMainRing.Transparency = alpha
+
+		aimInnerRing.Visible = SaveData.ShowAimCircle
+		aimInnerRing.Position = center
+		aimInnerRing.Radius = math.max(4, radius - (thick * 0.85))
+		aimInnerRing.Thickness = 2.2
+		aimInnerRing.Color = Color3.fromRGB(255, 255, 255)
+		aimInnerRing.Transparency = math.clamp(alpha * 0.85, 0.2, 1)
+	elseif aimCircleFrame and aimCircleStroke then
+		aimCircleFrame.Visible = SaveData.ShowAimCircle
+		aimCircleFrame.Position = UDim2.fromOffset(center.X, center.Y)
+		aimCircleFrame.Size = UDim2.fromOffset(radius * 2, radius * 2)
+		aimCircleStroke.Thickness = thick
+		aimCircleStroke.Color = color
+		aimCircleStroke.Transparency = math.clamp(SaveData.AimCircleTransparency or 0, 0, 0.4)
+	end
+
+	if targetPart then
+		local sp = cam:WorldToViewportPoint(targetPart.Position)
+		local screenDist = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+		if screenDist > (SaveData.AimDeadzone or 0) then
+			local goal = CFrame.lookAt(cam.CFrame.Position, targetPart.Position)
+			cam.CFrame = cam.CFrame:Lerp(goal, math.clamp(SaveData.AimSmoothness or 0.35, 0.05, 1))
+		end
+	end
+end))
+
+--==================================================
+-- ESP ĐỒ VẬT ĐA TỪ KHÓA
+--==================================================
+local ESPKeywords = {}
+local ESPAddConn, ESPDistConn
 local TrackedESP = {}
 
-local function clearAllCustomESP()
-	if ESPAddConn then
-		ESPAddConn:Disconnect()
-		ESPAddConn = nil
-	end
-	if ESPDistConn then
-		ESPDistConn:Disconnect()
-		ESPDistConn = nil
-	end
-	for target, data in pairs(TrackedESP) do
-		if data.highlight then pcall(function() data.highlight:Destroy() end) end
-		if data.billboard then pcall(function() data.billboard:Destroy() end) end
-		TrackedESP[target] = nil
-	end
-	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.Name == "_CustomItemESP_HL" or v.Name == "_CustomItemESP_Tag" then
-			pcall(function() v:Destroy() end)
-		end
+local function clearCustomESP()
+	if ESPAddConn then ESPAddConn:Disconnect() ESPAddConn = nil end
+	if ESPDistConn then ESPDistConn:Disconnect() ESPDistConn = nil end
+	for t, d in pairs(TrackedESP) do
+		if d.highlight then pcall(function() d.highlight:Destroy() end) end
+		if d.billboard then pcall(function() d.billboard:Destroy() end) end
+		TrackedESP[t] = nil
 	end
 end
 
-local function isPlayerChar(obj)
-	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr.Character and obj:IsDescendantOf(plr.Character) then
-			return true
-		end
+local function matchKeywords(name)
+	local lower = string.lower(name or "")
+	for _, kw in ipairs(ESPKeywords) do
+		if kw ~= "" and string.find(lower, kw, 1, true) then return true end
 	end
 	return false
 end
 
 local function getAttachPart(obj)
-	if obj:IsA("BasePart") then
-		return obj
-	elseif obj:IsA("Model") then
-		return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
-	elseif obj:IsA("Tool") then
-		return obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart", true)
-	end
-	return nil
+	if obj:IsA("BasePart") then return obj
+	elseif obj:IsA("Model") then return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+	elseif obj:IsA("Tool") then return obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart", true) end
 end
 
-local function attachESP(obj, keyword)
-	if not obj or not obj.Parent or keyword == "" then return end
+local function attachCustomESP(obj)
+	if #ESPKeywords == 0 or not obj or not obj.Parent then return end
 	if not (obj:IsA("BasePart") or obj:IsA("Model") or obj:IsA("Tool")) then return end
-	if not string.find(string.lower(obj.Name), string.lower(keyword), 1, true) then return end
-	if isPlayerChar(obj) then return end
-
-	local target = obj
-	if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-		if string.find(string.lower(obj.Parent.Name), string.lower(keyword), 1, true) then
-			target = obj.Parent
-		end
+	if not matchKeywords(obj.Name) then return end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character and obj:IsDescendantOf(plr.Character) then return end
 	end
 
+	local target = obj
+	if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) and matchKeywords(obj.Parent.Name) then
+		target = obj.Parent
+	end
 	if TrackedESP[target] then return end
 	local part = getAttachPart(target)
 	if not part then return end
 
 	local hl = Instance.new("Highlight")
-	hl.Name = "_CustomItemESP_HL"
 	hl.Adornee = target
 	hl.FillColor = Color3.fromRGB(0, 255, 200)
 	hl.OutlineColor = Color3.fromRGB(255, 255, 255)
 	hl.FillTransparency = 0.45
-	hl.OutlineTransparency = 0
 	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	hl.Parent = target
 
 	local bb = Instance.new("BillboardGui")
-	bb.Name = "_CustomItemESP_Tag"
 	bb.Adornee = part
-	bb.Size = UDim2.new(0, 170, 0, 36)
+	bb.Size = UDim2.new(0, 175, 0, 36)
 	bb.StudsOffset = Vector3.new(0, 2.5, 0)
 	bb.AlwaysOnTop = true
 	bb.Parent = part
@@ -601,642 +991,295 @@ local function attachESP(obj, keyword)
 	lbl.TextSize = 14
 	lbl.Parent = bb
 
-	TrackedESP[target] = {
-		highlight = hl,
-		billboard = bb,
-		label = lbl,
-		part = part
-	}
+	TrackedESP[target] = { highlight = hl, billboard = bb, label = lbl, part = part }
 end
 
-local function startCustomESP(keyword)
-	clearAllCustomESP()
-	CurrentESPKeyword = string.match(tostring(keyword or ""), "^%s*(.-)%s*$")
-	if CurrentESPKeyword == "" then return end
-
-	for _, obj in ipairs(workspace:GetDescendants()) do
-		attachESP(obj, CurrentESPKeyword)
+local function startCustomESP(raw)
+	clearCustomESP()
+	ESPKeywords = {}
+	for part in string.gmatch(tostring(raw or ""), "([^,]+)") do
+		local clean = string.lower(string.match(part, "^%s*(.-)%s*$") or "")
+		if clean ~= "" then table.insert(ESPKeywords, clean) end
 	end
+	if #ESPKeywords == 0 then return end
 
-	ESPAddConn = workspace.DescendantAdded:Connect(function(obj)
-		if CurrentESPKeyword ~= "" then
-			task.defer(attachESP, obj, CurrentESPKeyword)
-		end
-	end)
-
-	ESPDistConn = RunService.Heartbeat:Connect(function()
-		local char = player.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
+	for _, obj in ipairs(workspace:GetDescendants()) do attachCustomESP(obj) end
+	ESPAddConn = workspace.DescendantAdded:Connect(function(obj) task.defer(attachCustomESP, obj) end)
+	local acc = 0
+	ESPDistConn = RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.2 then return end
+		acc = 0
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not root then return end
-		for target, data in pairs(TrackedESP) do
-			if not target.Parent or not data.part or not data.part.Parent then
-				if data.highlight then pcall(function() data.highlight:Destroy() end) end
-				if data.billboard then pcall(function() data.billboard:Destroy() end) end
-				TrackedESP[target] = nil
+		for t, d in pairs(TrackedESP) do
+			if t.Parent and d.part and d.part.Parent then
+				d.label.Text = string.format("%s [%dm]", t.Name, math.floor((root.Position - d.part.Position).Magnitude))
 			else
-				local dist = math.floor((root.Position - data.part.Position).Magnitude)
-				data.label.Text = string.format("%s [%dm]", target.Name, dist)
+				if d.highlight then pcall(function() d.highlight:Destroy() end) end
+				if d.billboard then pcall(function() d.billboard:Destroy() end) end
+				TrackedESP[t] = nil
 			end
 		end
 	end)
 end
 
 --==================================================
--- TAB 1: MAIN
+-- TABS: MAIN / GAME MA / UNIVERSAL / AIM ULTRA
 --==================================================
-local Tab = Window:MakeTab({
-	Name = "Main",
-	Icon = "rbxassetid://4483345998"
+local MainTab = Window:MakeTab({ Name = "Main", Icon = "rbxassetid://4483345998" })
+
+MainTab:AddToggle({
+	Name = "🔊 Tiếng Khi Mở GUI",
+	Default = SaveData.OpenSoundEnabled,
+	Callback = function(v)
+		SaveData.OpenSoundEnabled = v
+		Save()
+	end
 })
 
-Tab:AddToggle({
+MainTab:AddToggle({
+	Name = "🔁 Tự Bật Lại Khi Đổi Server",
+	Default = SaveData.AutoReload,
+	Callback = function(v)
+		SaveData.AutoReload = v
+		Save()
+		if v then registerAutoReload() end
+	end
+})
+
+local promptConn
+MainTab:AddToggle({
 	Name = "⚡ Bấm Nhanh",
 	Default = SaveData.InstantPick,
 	Callback = function(v)
-		SaveData.InstantPick = v
-		Save()
+		SaveData.InstantPick = v Save()
+		if promptConn then promptConn:Disconnect() promptConn = nil end
 		if v then
-			for _, p in pairs(workspace:GetDescendants()) do
-				if p:IsA("ProximityPrompt") then
-					p.HoldDuration = 0
-					p.RequiresLineOfSight = false
-				end
+			for _, p in ipairs(workspace:GetDescendants()) do
+				if p:IsA("ProximityPrompt") then p.HoldDuration = 0 p.RequiresLineOfSight = false end
 			end
-			workspace.DescendantAdded:Connect(function(p)
-				if SaveData.InstantPick and p:IsA("ProximityPrompt") then
-					p.HoldDuration = 0
-					p.RequiresLineOfSight = false
-				end
+			promptConn = workspace.DescendantAdded:Connect(function(p)
+				if SaveData.InstantPick and p:IsA("ProximityPrompt") then p.HoldDuration = 0 p.RequiresLineOfSight = false end
 			end)
 		end
 	end
 })
 
--- LOOK LOCK
-local LookConn
-local function EnableLookLock(char)
-	local humanoid = char:WaitForChild("Humanoid")
-	local hrp = char:WaitForChild("HumanoidRootPart")
-	humanoid.AutoRotate = false
-	if LookConn then LookConn:Disconnect() end
-	LookConn = RunService.RenderStepped:Connect(function()
-		if not SaveData.LookLock then return end
-		local cam = workspace.CurrentCamera
-		if not cam then return end
-		local look = cam.CFrame.LookVector
-		local flat = Vector3.new(look.X, 0, look.Z)
-		if flat.Magnitude > 0 then
-			hrp.CFrame = CFrame.new(hrp.Position, hrp.Position + flat)
-		end
-	end)
-end
-
-local function DisableLookLock()
-	if LookConn then
-		LookConn:Disconnect()
-		LookConn = nil
-	end
-	local char = player.Character
-	if char and char:FindFirstChild("Humanoid") then
-		char.Humanoid.AutoRotate = true
-	end
-end
-
-Tab:AddToggle({
+MainTab:AddToggle({
 	Name = "🔒 Look Lock",
 	Default = SaveData.LookLock,
 	Callback = function(v)
-		SaveData.LookLock = v
-		Save()
-		if v and player.Character then
-			EnableLookLock(player.Character)
-		else
-			DisableLookLock()
-		end
+		SaveData.LookLock = v Save()
+		if v and player.Character then EnableLookLock(player.Character) else DisableLookLock() end
 	end
 })
 
-player.CharacterAdded:Connect(function(char)
-	if SaveData.LookLock then
-		task.wait(1)
-		EnableLookLock(char)
-	end
-end)
-
--- INFINITE JUMP
-Tab:AddToggle({
-	Name = "🦘 Infinite Jump",
-	Default = SaveData.InfJump,
-	Callback = function(v)
-		SaveData.InfJump = v
-		Save()
-	end
-})
-
-UIS.JumpRequest:Connect(function()
+MainTab:AddToggle({ Name = "🦘 Infinite Jump", Default = SaveData.InfJump, Callback = function(v) SaveData.InfJump = v Save() end })
+trackConn(UIS.JumpRequest:Connect(function()
 	if SaveData.InfJump then
-		local char = player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum:ChangeState(Enum.HumanoidStateType.Jumping)
-		end
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
 	end
-end)
+end))
 
--- CAMERA ZOOM
 player.CameraMinZoomDistance = 0.5
 player.CameraMaxZoomDistance = SaveData.Zoom
+MainTab:AddSlider({ Name = "🔍 Camera Zoom", Min = 70, Max = 1000, Default = SaveData.Zoom, Callback = function(v) SaveData.Zoom = v player.CameraMaxZoomDistance = v Save() end })
 
-Tab:AddSlider({
-	Name = "🔍 Camera Zoom",
-	Min = 70,
-	Max = 1000,
-	Default = SaveData.Zoom,
-	Callback = function(v)
-		SaveData.Zoom = v
-		player.CameraMaxZoomDistance = v
-		Save()
-	end
-})
-
--- HITBOX PLAYER
-local HitboxEnabled = false
-local HitboxSize = 10
-local HitboxParts = {}
-
-local function ApplyHitbox(plr)
-	if plr == player then return end
-	if not plr.Character then return end
-	local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-	if hrp then
-		hrp.Size = Vector3.new(HitboxSize, HitboxSize, HitboxSize)
-		hrp.Transparency = 1
-		hrp.CanCollide = false
-		HitboxParts[plr] = hrp
-	end
-end
-
-local function ResetHitbox(plr)
-	if HitboxParts[plr] then
-		pcall(function()
-			HitboxParts[plr].Size = Vector3.new(2, 2, 1)
-			HitboxParts[plr].Transparency = 1
-		end)
-		HitboxParts[plr] = nil
-	end
-end
-
-Tab:AddToggle({
+MainTab:AddToggle({
 	Name = "🎯 Bật Hitbox Player",
-	Default = false,
-	Callback = function(v)
-		HitboxEnabled = v
-		if v then
-			for _, plr in pairs(Players:GetPlayers()) do
-				ApplyHitbox(plr)
-			end
-		else
-			for _, plr in pairs(Players:GetPlayers()) do
-				ResetHitbox(plr)
-			end
-		end
-	end
+	Default = SaveData.HitboxEnabled,
+	Callback = function(v) SaveData.HitboxEnabled = v Save() refreshHitbox() end
 })
-
-Tab:AddSlider({
+MainTab:AddSlider({
 	Name = "📏 Size Hitbox",
 	Min = 10,
 	Max = 200,
-	Default = 10,
-	Callback = function(v)
-		HitboxSize = v
-		if HitboxEnabled then
-			for _, plr in pairs(Players:GetPlayers()) do
-				ApplyHitbox(plr)
-			end
-		end
-	end
+	Default = SaveData.HitboxSize,
+	Callback = function(v) SaveData.HitboxSize = v Save() if SaveData.HitboxEnabled then refreshHitbox() end end
 })
 
-Players.PlayerAdded:Connect(function(plr)
-	plr.CharacterAdded:Connect(function()
-		task.wait(1)
-		if HitboxEnabled then
-			ApplyHitbox(plr)
-		end
-	end)
-end)
+MainTab:AddButton({ Name = "🕊️ Bật Fly", Callback = function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))() end) end })
+MainTab:AddButton({ Name = "Fix Lag☠️", Callback = function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/TurboLite/Script/main/FixLag.lua"))() end) end })
+MainTab:AddButton({ Name = "Fling all🥀🙏🤣", Callback = function() pcall(function() loadstring(game:HttpGet("https://pastefy.app/nk0wLr2w/raw"))() end) end })
 
--- FLY, FIX LAG, FLING ALL, SERVER HOP
-Tab:AddButton({
-	Name = "🕊️ Bật Fly",
-	Callback = function()
-		loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))()
-	end
-})
-
-Tab:AddButton({
-	Name = "Fix Lag☠️",
-	Callback = function()
-		loadstring(game:HttpGet("https://raw.githubusercontent.com/TurboLite/Script/main/FixLag.lua"))()
-	end
-})
-
-Tab:AddButton({
-	Name = "Fling all🥀🙏🤣",
-	Callback = function()
-		loadstring(game:HttpGet("https://pastefy.app/nk0wLr2w/raw"))()
-	end
-})
-
-Tab:AddButton({
+MainTab:AddButton({
 	Name = "🌍 Đổi Server",
 	Callback = function()
-		local url = "https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
-		local servers = HttpService:JSONDecode(game:HttpGet(url))
-		for _, s in pairs(servers.data) do
-			if s.id ~= game.JobId and s.playing < s.maxPlayers then
-				TeleportService:TeleportToPlaceInstance(PlaceId, s.id, player)
-				break
+		if SaveData.AutoReload then registerAutoReload() end
+		pcall(function()
+			local url = "https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+			local data = HttpService:JSONDecode(game:HttpGet(url))
+			for _, s in ipairs(data.data or {}) do
+				if s.id ~= game.JobId and s.playing < s.maxPlayers then
+					TeleportService:TeleportToPlaceInstance(PlaceId, s.id, player)
+					break
+				end
 			end
-		end
+		end)
 	end
 })
-
-Tab:AddButton({
+MainTab:AddButton({
 	Name = "🔄 Vô Lại Game",
 	Callback = function()
-		TeleportService:Teleport(game.PlaceId, player)
+		if SaveData.AutoReload then registerAutoReload() end
+		pcall(function() TeleportService:Teleport(PlaceId, player) end)
 	end
 })
 
---==================================================
--- TAB 2: GAME MA
---==================================================
-local GameMaTab = Window:MakeTab({
-	Name = "Game Ma",
-	Icon = "rbxassetid://4483345998"
-})
-
--- 1. XÓA HÙ
-local SCARE_KEYWORDS = {
-	"jumpscare", "jump_scare", "scare", "scream", "screamer",
-	"spooky", "fright", "terror", "boo", "hudoa", "hu_doa", "ma_hu"
-}
-local XoaHuConn
-
-local function isScareObject(obj)
-	local lower = string.lower(obj.Name or "")
-	for _, kw in ipairs(SCARE_KEYWORDS) do
-		if string.find(lower, kw, 1, true) then
-			return true
-		end
-	end
-	return false
-end
-
-local function removeScare(obj)
-	if not obj or not obj.Parent then return end
-	if not isScareObject(obj) then return end
-	if obj:IsA("Sound") then
-		obj:Stop()
-		obj.Volume = 0
-	elseif obj:IsA("ScreenGui") then
-		obj.Enabled = false
-	elseif obj:IsA("GuiObject") then
-		obj.Visible = false
-	end
-	pcall(function() obj:Destroy() end)
-end
-
-local function scanAndRemoveScares()
-	local targets = {
-		player:FindFirstChild("PlayerGui"),
-		game:GetService("SoundService"),
-		workspace,
-		game:GetService("ReplicatedStorage")
-	}
-	for _, root in ipairs(targets) do
-		if root then
-			for _, obj in ipairs(root:GetDescendants()) do
-				removeScare(obj)
-			end
-		end
-	end
-end
-
+local GameMaTab = Window:MakeTab({ Name = "Game Ma", Icon = "rbxassetid://4483345998" })
+local SCARE_KW = { "jumpscare", "jump_scare", "scare", "scream", "screamer", "spooky", "fright", "terror", "boo", "hudoa", "hu_doa", "ma_hu" }
+local xoaHuConn
 GameMaTab:AddToggle({
 	Name = "👻 Xóa Hù",
 	Default = SaveData.XoaHu,
 	Callback = function(v)
-		SaveData.XoaHu = v
-		Save()
-		if XoaHuConn then
-			XoaHuConn:Disconnect()
-			XoaHuConn = nil
+		SaveData.XoaHu = v Save()
+		if xoaHuConn then xoaHuConn:Disconnect() xoaHuConn = nil end
+		local function clean(o)
+			local l = string.lower(o.Name or "")
+			for _, kw in ipairs(SCARE_KW) do
+				if string.find(l, kw, 1, true) then
+					if o:IsA("Sound") then o:Stop() o.Volume = 0
+					elseif o:IsA("ScreenGui") then o.Enabled = false
+					elseif o:IsA("GuiObject") then o.Visible = false end
+					pcall(function() o:Destroy() end)
+					return
+				end
+			end
 		end
 		if v then
-			scanAndRemoveScares()
-			XoaHuConn = game.DescendantAdded:Connect(function(obj)
-				if SaveData.XoaHu then
-					task.defer(removeScare, obj)
-				end
-			end)
+			for _, r in ipairs({ player:FindFirstChild("PlayerGui"), game:GetService("SoundService"), workspace, game:GetService("ReplicatedStorage") }) do
+				if r then for _, o in ipairs(r:GetDescendants()) do clean(o) end end
+			end
+			xoaHuConn = game.DescendantAdded:Connect(function(o) if SaveData.XoaHu then task.defer(clean, o) end end)
 		end
 	end
 })
 
--- 2. FULLBRIGHT
-local FullbrightConn
-local OrigLighting = {
-	Brightness = Lighting.Brightness,
-	ClockTime = Lighting.ClockTime,
-	GlobalShadows = Lighting.GlobalShadows,
-	Ambient = Lighting.Ambient,
-	OutdoorAmbient = Lighting.OutdoorAmbient
-}
-
-local function applyFullbright()
-	Lighting.Brightness = 2
-	Lighting.ClockTime = 14
-	Lighting.GlobalShadows = false
-	Lighting.Ambient = Color3.fromRGB(255, 255, 255)
-	Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
-end
-
-local function restoreFullbright()
-	Lighting.Brightness = OrigLighting.Brightness
-	Lighting.ClockTime = OrigLighting.ClockTime
-	Lighting.GlobalShadows = OrigLighting.GlobalShadows
-	Lighting.Ambient = OrigLighting.Ambient
-	Lighting.OutdoorAmbient = OrigLighting.OutdoorAmbient
-end
-
+local fbConn
 GameMaTab:AddToggle({
 	Name = "☀️ Fullbright",
 	Default = SaveData.Fullbright,
 	Callback = function(v)
-		SaveData.Fullbright = v
-		Save()
-		if FullbrightConn then
-			FullbrightConn:Disconnect()
-			FullbrightConn = nil
+		SaveData.Fullbright = v Save()
+		if fbConn then fbConn:Disconnect() fbConn = nil end
+		local function apply()
+			Lighting.Brightness = 2 Lighting.ClockTime = 14 Lighting.GlobalShadows = false
+			Lighting.Ambient = Color3.new(1, 1, 1) Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
 		end
-		if v then
-			applyFullbright()
-			FullbrightConn = Lighting.Changed:Connect(function()
-				if SaveData.Fullbright then
-					applyFullbright()
-				end
-			end)
-		else
-			restoreFullbright()
-		end
+		if v then apply() fbConn = Lighting.Changed:Connect(function() if SaveData.Fullbright then apply() end end) end
 	end
 })
-
--- 3. NO FOG
-local NoFogConn
-local OrigFog = {
-	FogStart = Lighting.FogStart,
-	FogEnd = Lighting.FogEnd
-}
-
-local function applyNoFog()
-	Lighting.FogStart = 0
-	Lighting.FogEnd = 1e9
-	for _, v in ipairs(Lighting:GetDescendants()) do
-		if v:IsA("Atmosphere") then
-			v.Density = 0
-			v.Haze = 0
-		end
-	end
-end
-
-local function restoreNoFog()
-	Lighting.FogStart = OrigFog.FogStart
-	Lighting.FogEnd = OrigFog.FogEnd
-	for _, v in ipairs(Lighting:GetDescendants()) do
-		if v:IsA("Atmosphere") then
-			v.Density = 0.3
-		end
-	end
-end
 
 GameMaTab:AddToggle({
 	Name = "🌫️ No Fog",
 	Default = SaveData.NoFog,
 	Callback = function(v)
-		SaveData.NoFog = v
-		Save()
-		if NoFogConn then
-			NoFogConn:Disconnect()
-			NoFogConn = nil
-		end
+		SaveData.NoFog = v Save()
 		if v then
-			applyNoFog()
-			NoFogConn = Lighting.DescendantAdded:Connect(function(v)
-				if SaveData.NoFog and v:IsA("Atmosphere") then
-					v.Density = 0
-					v.Haze = 0
-				end
-			end)
-		else
-			restoreNoFog()
+			Lighting.FogStart = 0 Lighting.FogEnd = 1e9
+			for _, d in ipairs(Lighting:GetDescendants()) do if d:IsA("Atmosphere") then d.Density = 0 d.Haze = 0 end end
 		end
 	end
 })
 
--- 4. TỐC ĐỘ CHẠY
-SafeAddTextbox(GameMaTab, {
-	Name = "🏃 Tốc Độ Chạy (Nhập số)",
-	Default = tostring(SaveData.WalkSpeed or 16),
-	TextDisappear = false,
-	Callback = function(txt)
-		local num = tonumber(txt)
-		if num and num >= 0 then
-			SaveData.WalkSpeed = num
-			Save()
-			applyMovementStats()
-		end
-	end
-})
-
--- 5. NHẢY CAO
-SafeAddTextbox(GameMaTab, {
-	Name = "🦘 Nhảy Cao (Nhập số)",
-	Default = tostring(SaveData.JumpPower or 50),
-	TextDisappear = false,
-	Callback = function(txt)
-		local num = tonumber(txt)
-		if num and num >= 0 then
-			SaveData.JumpPower = num
-			Save()
-			applyMovementStats()
-		end
-	end
-})
-
--- 6. NOCLIP
-GameMaTab:AddToggle({
-	Name = "🧱 Noclip (Đi Xuyên Tường)",
-	Default = SaveData.Noclip,
+local UniTab = Window:MakeTab({ Name = "Universal", Icon = "rbxassetid://4483345998" })
+SafeAddTextbox(UniTab, { Name = "🏃 WalkSpeed", Default = tostring(SaveData.WalkSpeed), Callback = function(t) local n = tonumber(t) if n and n >= 0 then SaveData.WalkSpeed = n Save() applyMovementStats() end end })
+SafeAddTextbox(UniTab, { Name = "🦘 JumpPower", Default = tostring(SaveData.JumpPower), Callback = function(t) local n = tonumber(t) if n and n >= 0 then SaveData.JumpPower = n Save() applyMovementStats() end end })
+UniTab:AddToggle({ Name = "🧱 Noclip", Default = SaveData.Noclip, Callback = function(v) SaveData.Noclip = v Save() end })
+UniTab:AddToggle({ Name = "🔵 ESP @Tên Người Chơi", Default = SaveData.PlayerESP, Callback = function(v) SaveData.PlayerESP = v Save() refreshAllPlayerESP() end })
+UniTab:AddToggle({ Name = "📏 Tracer @Tên Người Chơi", Default = SaveData.PlayerTracer, Callback = function(v) SaveData.PlayerTracer = v Save() end })
+UniTab:AddSlider({ Name = "📡 Khoảng Cách ESP Max", Min = 200, Max = 5000, Default = SaveData.MaxESPDistance, Callback = function(v) SaveData.MaxESPDistance = v Save() refreshAllPlayerESP() end })
+SafeAddTextbox(UniTab, { Name = "🔎 ESP Đồ Vật (cách nhau dấu ,)", Default = "", Callback = function(t) startCustomESP(t) end })
+UniTab:AddToggle({
+	Name = "📊 Hiện HUD FPS/Ping",
+	Default = SaveData.ShowHUD,
 	Callback = function(v)
-		SaveData.Noclip = v
+		SaveData.ShowHUD = v Save()
+		local hud = getGuiParent():FindFirstChild("BoryUltraHUD")
+		if hud and hud:FindFirstChildOfClass("Frame") then hud:FindFirstChildOfClass("Frame").Visible = v end
+	end
+})
+
+local AimTab = Window:MakeTab({ Name = "Aim Ultra", Icon = "rbxassetid://4483345998" })
+SafeAddTextbox(AimTab, {
+	Name = "🎯 Aim Tên Người (vd: Naakevin / Naa)",
+	Default = SaveData.AimTargetName,
+	Callback = function(t)
+		SaveData.AimTargetName = tostring(t or "")
+		Save()
+		local target, isDup = resolveTargetByName(SaveData.AimTargetName)
+		if not isDup and target then
+			notifyMsg("Aim Target", "Đã khóa mục tiêu: @" .. target.Name)
+		elseif SaveData.AimTargetName ~= "" and not isDup then
+			notifyMsg("Aim Target", "Không tìm thấy người khớp '" .. SaveData.AimTargetName .. "'")
+		end
+	end
+})
+AimTab:AddToggle({ Name = "🎯 Aim Head", Default = SaveData.AimHead, Callback = function(v) SaveData.AimHead = v Save() end })
+AimTab:AddToggle({ Name = "⭕ Hiện Aim Circle (Độc lập)", Default = SaveData.ShowAimCircle, Callback = function(v) SaveData.ShowAimCircle = v Save() end })
+AimTab:AddSlider({ Name = "📏 Kích Thước FOV", Min = 40, Max = 450, Default = SaveData.AimFOV, Callback = function(v) SaveData.AimFOV = v Save() end })
+AimTab:AddSlider({ Name = "🖊️ Độ Đậm Vòng Aim", Min = 3, Max = 16, Default = SaveData.AimThickness, Callback = function(v) SaveData.AimThickness = v Save() end })
+AimTab:AddSlider({ Name = "🎛️ Mượt Aim (x100)", Min = 5, Max = 100, Default = math.floor((SaveData.AimSmoothness or 0.35) * 100), Callback = function(v) SaveData.AimSmoothness = v / 100 Save() end })
+AimTab:AddToggle({ Name = "🛡️ Bỏ Qua Đồng Đội", Default = SaveData.AimTeamCheck, Callback = function(v) SaveData.AimTeamCheck = v Save() end })
+SafeAddTextbox(AimTab, {
+	Name = "🕹️ Chế Độ Aim (Always / RMB)",
+	Default = SaveData.AimHoldMode,
+	Callback = function(t)
+		local u = string.upper(t or "")
+		SaveData.AimHoldMode = (u == "RMB") and "RMB" or "Always"
 		Save()
 	end
 })
-
--- 7. ESP TÊN @USERNAME TẤT CẢ NGƯỜI CHƠI
-GameMaTab:AddToggle({
-	Name = "🔵 ESP @Tên Tất Cả Người Chơi",
-	Default = SaveData.PlayerESP,
-	Callback = function(v)
-		SaveData.PlayerESP = v
+SafeAddTextbox(AimTab, {
+	Name = "🎨 Màu Circle (R,G,B)",
+	Default = table.concat(SaveData.AimCircleColor, ","),
+	Callback = function(t)
+		local r, g, b = string.match(t or "", "(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+		if r and g and b then
+			SaveData.AimCircleColor = { math.clamp(tonumber(r), 0, 255), math.clamp(tonumber(g), 0, 255), math.clamp(tonumber(b), 0, 255) }
+			Save()
+		end
+	end
+})
+AimTab:AddButton({
+	Name = "🛑 Panic Clean (Tắt Sạch ESP/Aim/Noclip)",
+	Callback = function()
+		SaveData.PlayerESP = false
+		SaveData.PlayerTracer = false
+		SaveData.AimHead = false
+		SaveData.ShowAimCircle = false
+		SaveData.Noclip = false
+		SaveData.HitboxEnabled = false
+		SaveData.AimTargetName = ""
 		Save()
+		if dupBannerLabel then dupBannerLabel.Visible = false end
 		refreshAllPlayerESP()
+		refreshHitbox()
+		clearCustomESP()
+		for _, r in ipairs({ aimOuterBg, aimMainRing, aimInnerRing }) do if r then r.Visible = false end end
+		if aimCircleFrame then aimCircleFrame.Visible = false end
 	end
 })
 
--- 8. ESP TÊN ĐỒ VẬT
-SafeAddTextbox(GameMaTab, {
-	Name = "🔎 ESP Tên Đồ Vật (Nhập tên)",
-	Default = "",
-	TextDisappear = false,
-	Callback = function(txt)
-		startCustomESP(txt)
-	end
-})
-
---==================================================
--- TAB 3: UNIVERSAL (TÍNH NĂNG CHO TẤT CẢ GAME)
---==================================================
-local UniTab = Window:MakeTab({
-	Name = "Universal",
-	Icon = "rbxassetid://4483345998"
-})
-
-SafeAddTextbox(UniTab, {
-	Name = "🏃 WalkSpeed (Nhập tốc độ)",
-	Default = tostring(SaveData.WalkSpeed or 16),
-	TextDisappear = false,
-	Callback = function(txt)
-		local num = tonumber(txt)
-		if num and num >= 0 then
-			SaveData.WalkSpeed = num
-			Save()
-			applyMovementStats()
-		end
-	end
-})
-
-SafeAddTextbox(UniTab, {
-	Name = "🦘 JumpPower (Nhập độ cao nhảy)",
-	Default = tostring(SaveData.JumpPower or 50),
-	TextDisappear = false,
-	Callback = function(txt)
-		local num = tonumber(txt)
-		if num and num >= 0 then
-			SaveData.JumpPower = num
-			Save()
-			applyMovementStats()
-		end
-	end
-})
-
-UniTab:AddToggle({
-	Name = "🧱 Noclip (Đi Xuyên Tường)",
-	Default = SaveData.Noclip,
-	Callback = function(v)
-		SaveData.Noclip = v
-		Save()
-	end
-})
-
-UniTab:AddToggle({
-	Name = "🔵 ESP @Tên Tất Cả Người Chơi",
-	Default = SaveData.PlayerESP,
-	Callback = function(v)
-		SaveData.PlayerESP = v
-		Save()
-		refreshAllPlayerESP()
-	end
-})
-
-SafeAddTextbox(UniTab, {
-	Name = "🔎 ESP Đồ Vật Bất Kỳ (Nhập tên)",
-	Default = "",
-	TextDisappear = false,
-	Callback = function(txt)
-		startCustomESP(txt)
-	end
-})
-
--- CLICK TP (GIỮ CTRL + CLICK CHUỘT TRÁI)
-UniTab:AddToggle({
-	Name = "🖱️ Click TP (Giữ Ctrl + Click)",
-	Default = SaveData.ClickTP,
-	Callback = function(v)
-		SaveData.ClickTP = v
-		Save()
-	end
-})
-
-local Mouse = player:GetMouse()
-Mouse.Button1Down:Connect(function()
-	if SaveData.ClickTP and (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl)) then
-		local char = player.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and Mouse.Target then
-			hrp.CFrame = CFrame.new(Mouse.Hit.Position + Vector3.new(0, 3, 0))
-		end
-	end
-end)
-
--- ANTI-AFK
-UniTab:AddToggle({
-	Name = "🛡️ Anti-AFK (Treo Máy Không Kick)",
-	Default = SaveData.AntiAFK,
-	Callback = function(v)
-		SaveData.AntiAFK = v
-		Save()
-	end
-})
-
-player.Idled:Connect(function()
+trackConn(player.Idled:Connect(function()
 	if SaveData.AntiAFK then
 		VirtualUser:CaptureController()
 		VirtualUser:ClickButton2(Vector2.new())
 	end
-end)
+end))
 
--- TIỆN ÍCH NHANH
-UniTab:AddButton({
-	Name = "💀 Reset Nhân Vật Nhanh",
-	Callback = function()
-		local char = player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if hum then hum.Health = 0 end
+if getgenv then
+	getgenv().BORY_ULTRA_CLEANUP = function()
+		clearConns()
+		DisableLookLock()
+		refreshHitbox()
+		clearCustomESP()
+		for plr in pairs(PlayerESPObjects) do removePlayerESP(plr) end
+		for _, r in ipairs({ aimOuterBg, aimMainRing, aimInnerRing }) do if r then pcall(function() r:Remove() end) end end
+		if activeGuiSound then pcall(function() activeGuiSound:Destroy() end) end
+		cleanupOldGuis()
 	end
-})
-
-UniTab:AddButton({
-	Name = "📍 Copy Tọa Độ Hiện Tại",
-	Callback = function()
-		local char = player.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and setclipboard then
-			local p = hrp.Position
-			setclipboard(string.format("Vector3.new(%.2f, %.2f, %.2f)", p.X, p.Y, p.Z))
-		end
-	end
-})
-
-UniTab:AddButton({
-	Name = "📋 Copy JobId Server",
-	Callback = function()
-		if setclipboard then
-			setclipboard(tostring(game.JobId))
-		end
-	end
-})
+end
