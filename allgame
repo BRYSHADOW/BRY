@@ -48,6 +48,8 @@ local SaveData = {
 	NoFog = false,
 	WalkSpeed = 16,
 	JumpPower = 50,
+	SpeedLockEnabled = false,
+	JumpLockEnabled = false,
 	Noclip = false,
 	PlayerESP = false,
 	PlayerTracer = true,
@@ -69,7 +71,6 @@ local SaveData = {
 	AimFOV = 150,
 	AimSmoothness = 0.35,
 	AimDeadzone = 3,
-	AimTeamCheck = true,
 	AimHoldMode = "Always", -- "Always" | "RMB"
 	AimTargetPart = "Head", -- "Head" | "HumanoidRootPart"
 	AimTargetName = "",
@@ -119,7 +120,7 @@ local function cleanupOldGuis()
 	local parent = getGuiParent()
 	for _, name in ipairs({
 		"AlexRyDZ_CoolLoader", "BoryFallbackInputs", "BoryAvatarDock",
-		"BoryAimCircleGui", "BoryUltraHUD", "BoryDupAlertGui"
+		"BoryAimCircleGui", "BoryUltraHUD", "BoryDupAlertGui", "BoryMultiTargetGui"
 	}) do
 		local old = parent:FindFirstChild(name)
 		if old then pcall(function() old:Destroy() end) end
@@ -180,7 +181,7 @@ local function playGuiOpenSound()
 end
 
 --==================================================
--- LOADING SCREEN 2s (HACK ALEXRYDZ NHẤT THẾ GIỚI)
+-- LOADING SCREEN 2s (HACK ALEXRYDZ NHẤT THẾ GIỚI NHẤT THẾ GIỚI)
 --==================================================
 local function PlayCoolLoadingScreen(duration)
 	duration = duration or 2
@@ -225,7 +226,7 @@ local function PlayCoolLoadingScreen(duration)
 	title.Size = UDim2.new(1, -86, 0, 48)
 	title.Position = UDim2.new(0, 74, 0, 14)
 	title.BackgroundTransparency = 1
-	title.Text = "HACK ALEXRYDZ NHẤT THẾ GIỚI"
+	title.Text = "HACK ALEXRYDZ NHẤT THẾ GIỚI NHẤT THẾ GIỚI"
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
 	title.TextStrokeColor3 = Color3.fromRGB(0, 245, 255)
@@ -293,7 +294,7 @@ PlayCoolLoadingScreen(2)
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/farehamhz/RedzLib/refs/heads/main/RedzLib"))()
 local Window = Library:MakeWindow({
 	Title = "Script Bô Ry — ULTRA v3",
-	SubTitle = "HACK ALEXRYDZ NHẤT THẾ GIỚI",
+	SubTitle = "HACK ALEXRYDZ NHẤT THẾ GIỚI NHẤT THẾ GIỚI",
 	SaveFolder = "BORY_ULTRA"
 })
 
@@ -311,7 +312,7 @@ local function toggleWindow()
 	end
 	local parent = getGuiParent()
 	for _, g in ipairs(parent:GetChildren()) do
-		if g:IsA("ScreenGui") and g.Name ~= "BoryAvatarDock" and g.Name ~= "BoryAimCircleGui" and g.Name ~= "BoryUltraHUD" and g.Name ~= "BoryDupAlertGui" then
+		if g:IsA("ScreenGui") and g.Name ~= "BoryAvatarDock" and g.Name ~= "BoryAimCircleGui" and g.Name ~= "BoryUltraHUD" and g.Name ~= "BoryDupAlertGui" and g.Name ~= "BoryMultiTargetGui" then
 			if string.find(string.lower(g.Name), "redz") or string.find(string.lower(g.Name), "bory") then
 				g.Enabled = guiVisible
 			end
@@ -476,19 +477,90 @@ local function SafeAddTextbox(tabObj, config)
 end
 
 --==================================================
--- MOVEMENT, LOOK LOCK & NOCLIP
+-- MOVEMENT (CỐ ĐỊNH WALKSPEED & JUMPPOWER), LOOK LOCK & NOCLIP
 --==================================================
+local speedPropConn, jumpPropConn
+local isApplyingStats = false
+
 local function applyMovementStats(char)
 	char = char or player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not hum then return end
-	if SaveData.WalkSpeed and SaveData.WalkSpeed > 0 then hum.WalkSpeed = SaveData.WalkSpeed end
-	if SaveData.JumpPower and SaveData.JumpPower > 0 then
-		hum.UseJumpPower = true
-		hum.JumpPower = SaveData.JumpPower
-		hum.JumpHeight = SaveData.JumpPower * 0.144
+	isApplyingStats = true
+	if SaveData.SpeedLockEnabled and SaveData.WalkSpeed and SaveData.WalkSpeed > 0 then
+		if hum.WalkSpeed ~= SaveData.WalkSpeed then
+			hum.WalkSpeed = SaveData.WalkSpeed
+		end
 	end
+	if SaveData.JumpLockEnabled and SaveData.JumpPower and SaveData.JumpPower > 0 then
+		hum.UseJumpPower = true
+		if hum.JumpPower ~= SaveData.JumpPower then
+			hum.JumpPower = SaveData.JumpPower
+		end
+		local targetJH = SaveData.JumpPower * 0.144
+		if math.abs(hum.JumpHeight - targetJH) > 0.01 then
+			hum.JumpHeight = targetJH
+		end
+	end
+	isApplyingStats = false
 end
+
+local function bindHumanoidLocks(char)
+	if speedPropConn then speedPropConn:Disconnect() speedPropConn = nil end
+	if jumpPropConn then jumpPropConn:Disconnect() jumpPropConn = nil end
+	local hum = char and (char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 5))
+	if not hum then return end
+
+	speedPropConn = trackConn(hum:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+		if isApplyingStats then return end
+		if SaveData.SpeedLockEnabled and hum.WalkSpeed ~= SaveData.WalkSpeed then
+			isApplyingStats = true
+			hum.WalkSpeed = SaveData.WalkSpeed
+			isApplyingStats = false
+		end
+	end))
+
+	jumpPropConn = trackConn(hum:GetPropertyChangedSignal("JumpPower"):Connect(function()
+		if isApplyingStats then return end
+		if SaveData.JumpLockEnabled then
+			isApplyingStats = true
+			hum.UseJumpPower = true
+			hum.JumpPower = SaveData.JumpPower
+			hum.JumpHeight = SaveData.JumpPower * 0.144
+			isApplyingStats = false
+		end
+	end))
+
+	applyMovementStats(char)
+end
+
+if player.Character then
+	task.spawn(bindHumanoidLocks, player.Character)
+end
+
+trackConn(RunService.Heartbeat:Connect(function()
+	if not SaveData.SpeedLockEnabled and not SaveData.JumpLockEnabled then return end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	if SaveData.SpeedLockEnabled and hum.WalkSpeed ~= SaveData.WalkSpeed then
+		isApplyingStats = true
+		hum.WalkSpeed = SaveData.WalkSpeed
+		isApplyingStats = false
+	end
+	if SaveData.JumpLockEnabled then
+		isApplyingStats = true
+		hum.UseJumpPower = true
+		if hum.JumpPower ~= SaveData.JumpPower then
+			hum.JumpPower = SaveData.JumpPower
+		end
+		local targetJH = SaveData.JumpPower * 0.144
+		if math.abs(hum.JumpHeight - targetJH) > 0.01 then
+			hum.JumpHeight = targetJH
+		end
+		isApplyingStats = false
+	end
+end))
 
 local LookConn
 local function EnableLookLock(char)
@@ -520,7 +592,7 @@ end
 
 trackConn(player.CharacterAdded:Connect(function(char)
 	task.wait(0.25)
-	applyMovementStats(char)
+	bindHumanoidLocks(char)
 	if SaveData.LookLock then EnableLookLock(char) end
 end))
 
@@ -633,6 +705,219 @@ local function refreshAllPlayerESP()
 	end
 end
 
+--==================================================
+-- MULTI-TARGET AIM — CHỌN NHIỀU MỤC TIÊU
+--==================================================
+local SelectedAimTargets = {} -- [UserId] = true
+local multiTargetEnabled = false
+local multiTargetCollapsed = false
+local multiTargetGui, multiPanel, multiBody, multiCollapseBtn, multiScroll, multiCountLbl
+
+local function countSelectedTargets()
+	local n = 0
+	for _ in pairs(SelectedAimTargets) do n += 1 end
+	return n
+end
+
+local function applyMultiTargetPanelState()
+	if not multiPanel or not multiPanel.Parent then return end
+	multiPanel.Visible = multiTargetEnabled
+	if multiBody then
+		multiBody.Visible = not multiTargetCollapsed
+	end
+	if multiCollapseBtn then
+		multiCollapseBtn.Text = multiTargetCollapsed and "+" or "−"
+	end
+	multiPanel.Size = multiTargetCollapsed and UDim2.fromOffset(215, 34) or UDim2.fromOffset(215, 230)
+end
+
+local function refreshMultiTargetUI()
+	if not multiScroll or not multiScroll.Parent then return end
+	for _, child in ipairs(multiScroll:GetChildren()) do
+		if child:IsA("Frame") then child:Destroy() end
+	end
+
+	local list = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			table.insert(list, plr)
+		end
+	end
+	table.sort(list, function(a, b) return string.lower(a.Name) < string.lower(b.Name) end)
+
+	for _, plr in ipairs(list) do
+		local isChecked = SelectedAimTargets[plr.UserId] == true
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -4, 0, 26)
+		row.BackgroundColor3 = isChecked and Color3.fromRGB(24, 56, 86) or Color3.fromRGB(22, 27, 42)
+		row.BorderSizePixel = 0
+		row.Parent = multiScroll
+		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
+
+		local checkBtn = Instance.new("TextButton")
+		checkBtn.Size = UDim2.new(1, 0, 1, 0)
+		checkBtn.BackgroundTransparency = 1
+		checkBtn.Text = (isChecked and "☑ " or "☐ ") .. plr.DisplayName .. " (@" .. plr.Name .. ")"
+		checkBtn.TextXAlignment = Enum.TextXAlignment.Left
+		checkBtn.TextColor3 = isChecked and Color3.fromRGB(0, 255, 220) or Color3.fromRGB(225, 232, 245)
+		checkBtn.Font = Enum.Font.GothamBold
+		checkBtn.TextSize = 10
+		checkBtn.TextTruncate = Enum.TextTruncate.AtEnd
+		checkBtn.Parent = row
+
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 6)
+		pad.PaddingRight = UDim.new(0, 4)
+		pad.Parent = checkBtn
+
+		checkBtn.MouseButton1Click:Connect(function()
+			if SelectedAimTargets[plr.UserId] then
+				SelectedAimTargets[plr.UserId] = nil
+			else
+				SelectedAimTargets[plr.UserId] = true
+			end
+			refreshMultiTargetUI()
+		end)
+	end
+
+	if multiCountLbl then
+		multiCountLbl.Text = string.format("Đã chọn: %d", countSelectedTargets())
+	end
+end
+
+local function createMultiTargetGui()
+	if multiTargetGui and multiTargetGui.Parent then return end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BoryMultiTargetGui"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 99994
+	gui.Parent = getGuiParent()
+	multiTargetGui = gui
+
+	local panel = Instance.new("Frame")
+	panel.Size = UDim2.fromOffset(215, 230)
+	panel.Position = UDim2.new(1, -228, 0.5, -115)
+	panel.BackgroundColor3 = Color3.fromRGB(13, 17, 30)
+	panel.Active = true
+	panel.Draggable = true
+	panel.Visible = multiTargetEnabled
+	panel.Parent = gui
+	multiPanel = panel
+	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 9)
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(0, 245, 255)
+	stroke.Thickness = 1.4
+	stroke.Parent = panel
+
+	local header = Instance.new("TextLabel")
+	header.Size = UDim2.new(1, -40, 0, 28)
+	header.Position = UDim2.new(0, 8, 0, 3)
+	header.BackgroundTransparency = 1
+	header.Text = "🎯 AIM LIST"
+	header.TextXAlignment = Enum.TextXAlignment.Left
+	header.TextColor3 = Color3.fromRGB(255, 255, 255)
+	header.Font = Enum.Font.GothamBlack
+	header.TextSize = 11
+	header.Parent = panel
+
+	multiCollapseBtn = Instance.new("TextButton")
+	multiCollapseBtn.Size = UDim2.fromOffset(24, 24)
+	multiCollapseBtn.Position = UDim2.new(1, -30, 0, 5)
+	multiCollapseBtn.BackgroundColor3 = Color3.fromRGB(28, 36, 58)
+	multiCollapseBtn.Text = "−"
+	multiCollapseBtn.TextColor3 = Color3.fromRGB(0, 245, 255)
+	multiCollapseBtn.Font = Enum.Font.GothamBlack
+	multiCollapseBtn.TextSize = 14
+	multiCollapseBtn.Parent = panel
+	Instance.new("UICorner", multiCollapseBtn).CornerRadius = UDim.new(0, 5)
+
+	multiCollapseBtn.MouseButton1Click:Connect(function()
+		multiTargetCollapsed = not multiTargetCollapsed
+		applyMultiTargetPanelState()
+	end)
+
+	local body = Instance.new("Frame")
+	body.Size = UDim2.new(1, 0, 1, -32)
+	body.Position = UDim2.new(0, 0, 0, 32)
+	body.BackgroundTransparency = 1
+	body.Parent = panel
+	multiBody = body
+
+	multiCountLbl = Instance.new("TextLabel")
+	multiCountLbl.Size = UDim2.new(1, -14, 0, 16)
+	multiCountLbl.Position = UDim2.new(0, 8, 0, 0)
+	multiCountLbl.BackgroundTransparency = 1
+	multiCountLbl.Text = "Đã chọn: 0"
+	multiCountLbl.TextXAlignment = Enum.TextXAlignment.Left
+	multiCountLbl.TextColor3 = Color3.fromRGB(140, 220, 255)
+	multiCountLbl.Font = Enum.Font.Code
+	multiCountLbl.TextSize = 10
+	multiCountLbl.Parent = body
+
+	local selectAllBtn = Instance.new("TextButton")
+	selectAllBtn.Size = UDim2.new(0.46, 0, 0, 24)
+	selectAllBtn.Position = UDim2.new(0.03, 0, 0, 20)
+	selectAllBtn.BackgroundColor3 = Color3.fromRGB(0, 135, 190)
+	selectAllBtn.Text = "Select All"
+	selectAllBtn.TextColor3 = Color3.new(1, 1, 1)
+	selectAllBtn.Font = Enum.Font.GothamBold
+	selectAllBtn.TextSize = 10
+	selectAllBtn.Parent = body
+	Instance.new("UICorner", selectAllBtn).CornerRadius = UDim.new(0, 5)
+
+	local clearBtn = Instance.new("TextButton")
+	clearBtn.Size = UDim2.new(0.46, 0, 0, 24)
+	clearBtn.Position = UDim2.new(0.51, 0, 0, 20)
+	clearBtn.BackgroundColor3 = Color3.fromRGB(145, 35, 60)
+	clearBtn.Text = "Clear"
+	clearBtn.TextColor3 = Color3.new(1, 1, 1)
+	clearBtn.Font = Enum.Font.GothamBold
+	clearBtn.TextSize = 10
+	clearBtn.Parent = body
+	Instance.new("UICorner", clearBtn).CornerRadius = UDim.new(0, 5)
+
+	selectAllBtn.MouseButton1Click:Connect(function()
+		SelectedAimTargets = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player then
+				SelectedAimTargets[plr.UserId] = true
+			end
+		end
+		refreshMultiTargetUI()
+	end)
+
+	clearBtn.MouseButton1Click:Connect(function()
+		SelectedAimTargets = {}
+		refreshMultiTargetUI()
+	end)
+
+	multiScroll = Instance.new("ScrollingFrame")
+	multiScroll.Size = UDim2.new(1, -12, 1, -52)
+	multiScroll.Position = UDim2.new(0, 6, 0, 48)
+	multiScroll.BackgroundTransparency = 1
+	multiScroll.ScrollBarThickness = 3
+	multiScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	multiScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	multiScroll.Parent = body
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 4)
+	layout.Parent = multiScroll
+
+	applyMultiTargetPanelState()
+	refreshMultiTargetUI()
+end
+
+local function setMultiTargetEnabled(state)
+	multiTargetEnabled = state
+	createMultiTargetGui()
+	applyMultiTargetPanelState()
+	if state then
+		refreshMultiTargetUI()
+	end
+end
+
 local function hookPlayer(plr)
 	if plr == player then return end
 	trackConn(plr.CharacterAdded:Connect(function()
@@ -648,13 +933,16 @@ end
 for _, plr in ipairs(Players:GetPlayers()) do hookPlayer(plr) end
 trackConn(Players.PlayerAdded:Connect(function(plr)
 	hookPlayer(plr)
+	refreshMultiTargetUI()
 	task.wait(0.5)
 	if SaveData.PlayerESP then createPlayerESP(plr) end
 	if SaveData.HitboxEnabled then ApplyHitbox(plr) end
 end))
 trackConn(Players.PlayerRemoving:Connect(function(plr)
+	SelectedAimTargets[plr.UserId] = nil
 	removePlayerESP(plr)
 	HitboxParts[plr] = nil
+	refreshMultiTargetUI()
 end))
 
 do
@@ -695,56 +983,7 @@ do
 end
 
 --==================================================
--- TÌM NGƯỜI CHƠI THEO TÊN (HỖ TRỢ PREFIX + BÁO TRÙNG)
---==================================================
-local lastDupKey = ""
-local function resolveTargetByName(rawQuery)
-	local q = string.lower(string.match(tostring(rawQuery or ""), "^%s*(.-)%s*$") or "")
-	if q == "" then
-		if dupBannerLabel then dupBannerLabel.Visible = false end
-		lastDupKey = ""
-		return nil, false
-	end
-
-	local exact, prefix, contains = {}, {}, {}
-	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr ~= player then
-			local uname = string.lower(plr.Name)
-			local dname = string.lower(plr.DisplayName or "")
-			if uname == q or dname == q then
-				table.insert(exact, plr)
-			elseif string.sub(uname, 1, #q) == q or string.sub(dname, 1, #q) == q then
-				table.insert(prefix, plr)
-			elseif string.find(uname, q, 1, true) or string.find(dname, q, 1, true) then
-				table.insert(contains, plr)
-			end
-		end
-	end
-
-	local matches = (#exact > 0 and exact) or (#prefix > 0 and prefix) or contains
-	if #matches > 1 then
-		local names = {}
-		for _, p in ipairs(matches) do table.insert(names, p.Name) end
-		local summary = table.concat(names, ", ")
-		local key = q .. "|" .. summary
-		if dupBannerLabel then
-			dupBannerLabel.Text = "⚠️ Trùng tên (" .. #matches .. "): " .. summary
-			dupBannerLabel.Visible = true
-		end
-		if lastDupKey ~= key then
-			lastDupKey = key
-			notifyMsg("Trùng tên trong server", "Có " .. #matches .. " người khớp '" .. rawQuery .. "': " .. summary)
-		end
-		return nil, true
-	end
-
-	if dupBannerLabel then dupBannerLabel.Visible = false end
-	lastDupKey = ""
-	return matches[1], false
-end
-
---==================================================
--- AIM LAB ULTRA (VÒNG AIM CỰC ĐẬM + AIM THEO TÊN)
+-- AIM LAB ULTRA (VÒNG AIM CỰC ĐẬM + MULTI-TARGET AIM)
 --==================================================
 local aimOuterBg, aimMainRing, aimInnerRing = nil, nil, nil
 local aimCircleGui, aimCircleFrame, aimCircleStroke = nil, nil, nil
@@ -817,22 +1056,14 @@ local function getAimTargetPart()
 	local cam = workspace.CurrentCamera
 	if not cam then return nil end
 
-	local namedPlayer, isDup = resolveTargetByName(SaveData.AimTargetName)
-	if isDup then return nil end
-	if namedPlayer then
-		if SaveData.AimTeamCheck and player.Team and namedPlayer.Team == player.Team then return nil end
-		local char = namedPlayer.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local part = char and (char:FindFirstChild(SaveData.AimTargetPart) or char:FindFirstChild("Head"))
-		if hum and hum.Health > 0 and part then return part end
+	if countSelectedTargets() == 0 then
 		return nil
 	end
 
 	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
 	local bestPart, bestDist = nil, SaveData.AimFOV
 	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr ~= player then
-			if SaveData.AimTeamCheck and player.Team and plr.Team == player.Team then continue end
+		if plr ~= player and SelectedAimTargets[plr.UserId] then
 			local char = plr.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			local part = char and (char:FindFirstChild(SaveData.AimTargetPart) or char:FindFirstChild("Head"))
@@ -1019,7 +1250,6 @@ MainTab:AddToggle({
 	end
 })
 
-
 local promptConn
 MainTab:AddToggle({
 	Name = "⚡ Bấm Nhanh",
@@ -1151,8 +1381,32 @@ GameMaTab:AddToggle({
 })
 
 local UniTab = Window:MakeTab({ Name = "Universal", Icon = "rbxassetid://4483345998" })
-SafeAddTextbox(UniTab, { Name = "🏃 WalkSpeed", Default = tostring(SaveData.WalkSpeed), Callback = function(t) local n = tonumber(t) if n and n >= 0 then SaveData.WalkSpeed = n Save() applyMovementStats() end end })
-SafeAddTextbox(UniTab, { Name = "🦘 JumpPower", Default = tostring(SaveData.JumpPower), Callback = function(t) local n = tonumber(t) if n and n >= 0 then SaveData.JumpPower = n Save() applyMovementStats() end end })
+SafeAddTextbox(UniTab, {
+	Name = "🏃 WalkSpeed",
+	Default = tostring(SaveData.WalkSpeed),
+	Callback = function(t)
+		local n = tonumber(t)
+		if n and n >= 0 then
+			SaveData.WalkSpeed = n
+			SaveData.SpeedLockEnabled = (n ~= 16)
+			Save()
+			applyMovementStats()
+		end
+	end
+})
+SafeAddTextbox(UniTab, {
+	Name = "🦘 JumpPower",
+	Default = tostring(SaveData.JumpPower),
+	Callback = function(t)
+		local n = tonumber(t)
+		if n and n >= 0 then
+			SaveData.JumpPower = n
+			SaveData.JumpLockEnabled = (n ~= 50)
+			Save()
+			applyMovementStats()
+		end
+	end
+})
 UniTab:AddToggle({ Name = "🧱 Noclip", Default = SaveData.Noclip, Callback = function(v) SaveData.Noclip = v Save() end })
 UniTab:AddToggle({ Name = "🔵 ESP @Tên Người Chơi", Default = SaveData.PlayerESP, Callback = function(v) SaveData.PlayerESP = v Save() refreshAllPlayerESP() end })
 UniTab:AddToggle({ Name = "📏 Tracer @Tên Người Chơi", Default = SaveData.PlayerTracer, Callback = function(v) SaveData.PlayerTracer = v Save() end })
@@ -1169,18 +1423,11 @@ UniTab:AddToggle({
 })
 
 local AimTab = Window:MakeTab({ Name = "Aim Ultra", Icon = "rbxassetid://4483345998" })
-SafeAddTextbox(AimTab, {
-	Name = "🎯 Aim Tên Người (vd: Naakevin / Naa)",
-	Default = SaveData.AimTargetName,
-	Callback = function(t)
-		SaveData.AimTargetName = tostring(t or "")
-		Save()
-		local target, isDup = resolveTargetByName(SaveData.AimTargetName)
-		if not isDup and target then
-			notifyMsg("Aim Target", "Đã khóa mục tiêu: @" .. target.Name)
-		elseif SaveData.AimTargetName ~= "" and not isDup then
-			notifyMsg("Aim Target", "Không tìm thấy người khớp '" .. SaveData.AimTargetName .. "'")
-		end
+AimTab:AddToggle({
+	Name = "📋 Multi-Target Aim (Chọn Mục Tiêu)",
+	Default = false,
+	Callback = function(v)
+		setMultiTargetEnabled(v)
 	end
 })
 AimTab:AddToggle({ Name = "🎯 Aim Head", Default = SaveData.AimHead, Callback = function(v) SaveData.AimHead = v Save() end })
@@ -1188,7 +1435,6 @@ AimTab:AddToggle({ Name = "⭕ Hiện Aim Circle (Độc lập)", Default = Save
 AimTab:AddSlider({ Name = "📏 Kích Thước FOV", Min = 40, Max = 450, Default = SaveData.AimFOV, Callback = function(v) SaveData.AimFOV = v Save() end })
 AimTab:AddSlider({ Name = "🖊️ Độ Đậm Vòng Aim", Min = 3, Max = 16, Default = SaveData.AimThickness, Callback = function(v) SaveData.AimThickness = v Save() end })
 AimTab:AddSlider({ Name = "🎛️ Mượt Aim (x100)", Min = 5, Max = 100, Default = math.floor((SaveData.AimSmoothness or 0.35) * 100), Callback = function(v) SaveData.AimSmoothness = v / 100 Save() end })
-AimTab:AddToggle({ Name = "🛡️ Bỏ Qua Đồng Đội", Default = SaveData.AimTeamCheck, Callback = function(v) SaveData.AimTeamCheck = v Save() end })
 SafeAddTextbox(AimTab, {
 	Name = "🕹️ Chế Độ Aim (Always / RMB)",
 	Default = SaveData.AimHoldMode,
@@ -1219,6 +1465,8 @@ AimTab:AddButton({
 		SaveData.Noclip = false
 		SaveData.HitboxEnabled = false
 		SaveData.AimTargetName = ""
+		SelectedAimTargets = {}
+		refreshMultiTargetUI()
 		Save()
 		if dupBannerLabel then dupBannerLabel.Visible = false end
 		refreshAllPlayerESP()
